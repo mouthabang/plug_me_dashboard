@@ -8,7 +8,7 @@ export class LayoutService {
   readonly sidebarToggle = signal(false);
 
   /** Show/hide the sidebar + header shell. */
-  readonly showShell = signal(true);
+  readonly showShell = signal(false);
 
   /** Mobile-only secondary menu (the ⋯ button) */
   readonly applicationMenuOpen = signal(false);

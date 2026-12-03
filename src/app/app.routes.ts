@@ -1,16 +1,40 @@
 import { Routes } from "@angular/router";
+import { requireAdmin, requireGuest } from "./guards/auth.guard";
 
 export const routes: Routes = [
   {
     path: "",
+    pathMatch: "full",
+    canActivate: [requireGuest],
     loadComponent: () => import("./pages/log-in/log-in").then((m) => m.LogIn),
     title: "Sign In",
   },
   {
-    path: "dashboard",
+    // The sidebar and header, around the pages of signed-in admins.
+    path: "",
+    canActivate: [requireAdmin],
     loadComponent: () =>
-      import("./pages/dashboard/dashboard").then((m) => m.Dashboard),
-    title: "Dashboard",
+      import("./components/layout/layout").then((m) => m.Layout),
+    children: [
+      {
+        path: "dashboard",
+        loadComponent: () =>
+          import("./pages/dashboard/dashboard").then((m) => m.Dashboard),
+        title: "Dashboard",
+      },
+      {
+        path: "users",
+        loadComponent: () =>
+          import("./components/users/users").then((m) => m.Users),
+        title: "Users",
+      },
+      {
+        path: "customers",
+        loadComponent: () =>
+          import("./components/customers/customers").then((m) => m.Customers),
+        title: "Customers",
+      },
+    ],
   },
   {
     path: "**",

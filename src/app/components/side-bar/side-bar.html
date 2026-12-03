@@ -91,6 +91,31 @@
         </h3>
 
         <ul class="mb-6 flex flex-col gap-1">
+          @for (page of pages; track page.path) {
+          <li>
+            <a
+              [routerLink]="page.path"
+              routerLinkActive
+              #active="routerLinkActive"
+              ariaCurrentWhenActive="page"
+              class="group menu-item"
+              [ngClass]="active.isActive ? 'menu-item-active' : 'menu-item-inactive'"
+            >
+              <svg
+                [ngClass]="active.isActive ? 'menu-item-icon-active' : 'menu-item-icon-inactive'"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path [attr.d]="page.icon" fill="currentColor" />
+              </svg>
+              <span [class.xl:hidden]="sidebarToggle()" class="menu-item-text">{{ page.label }}</span>
+            </a>
+          </li>
+          }
           <li>
             <a
               href="calendar.html"

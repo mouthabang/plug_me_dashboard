@@ -30,6 +30,7 @@
             </div>
             <button
               type="button"
+              (click)="notAvailable('Signing in with X')"
               class="inline-flex items-center justify-center gap-3 rounded-lg bg-gray-100 px-7 py-3 text-sm font-normal text-gray-700 transition-colors hover:bg-gray-200 hover:text-gray-800 dark:bg-white/5 dark:text-white/90 dark:hover:bg-white/10"
             >
               <svg
@@ -64,6 +65,59 @@
             </div>
           </div>
 
+          @if (error(); as message) {
+          <p role="alert" class="mb-4 text-sm text-red-500">{{ message }}</p>
+          }
+          @if (notice(); as message) {
+          <p role="status" class="mb-4 text-sm text-green-600">{{ message }}</p>
+          }
+
+          @if (challenge(); as otp) {
+          <form (ngSubmit)="onVerify()" class="space-y-5">
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+              We sent a 6-digit code to {{ otp.sent_to }}.
+            </p>
+            <div>
+              <label
+                for="code"
+                class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >
+                Code
+              </label>
+              <input
+                type="text"
+                id="code"
+                name="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="6"
+                [ngModel]="code()"
+                (ngModelChange)="code.set($event)"
+                class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm tracking-widest text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              />
+            </div>
+            <button
+              type="submit"
+              [disabled]="submitting() || code().trim().length !== 6"
+              class="flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-3 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Confirm
+            </button>
+            <div class="flex items-center justify-between text-sm">
+              <button type="button" (click)="onBack()" class="text-gray-500">
+                Back to sign in
+              </button>
+              <button
+                type="button"
+                (click)="onResend()"
+                [disabled]="submitting()"
+                class="text-brand-500 hover:text-brand-600 dark:text-brand-400"
+              >
+                Resend code
+              </button>
+            </div>
+          </form>
+          } @else {
           <form #loginForm="ngForm" (ngSubmit)="onSubmit(loginForm)">
             <div class="space-y-5">
               <!-- Email -->
@@ -113,8 +167,7 @@
                     id="password"
                     name="password"
                     required
-                    minlength="6"
-                    [ngModel]="password()"
+                      [ngModel]="password()"
                     (ngModelChange)="password.set($event)"
                     #passwordCtrl="ngModel"
                     placeholder="Enter your password"
@@ -164,7 +217,7 @@
                 </div>
                 @if (passwordCtrl.invalid && passwordCtrl.touched) {
                 <p class="mt-1.5 text-xs text-red-500">
-                  Password must be at least 6 characters.
+                  Please enter your password.
                 </p>
                 }
               </div>
@@ -212,26 +265,28 @@
                   </div>
                   Keep me logged in
                 </label>
-                <a
-                  routerLink="/reset-password"
+                <button
+                  type="button"
+                  (click)="notAvailable('Resetting your password')"
                   class="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400"
                 >
                   Forgot password?
-                </a>
+                </button>
               </div>
 
               <!-- Button -->
               <div>
                 <button
                   type="submit"
-                  [disabled]="loginForm.invalid"
+                  [disabled]="loginForm.invalid || submitting()"
                   class="flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-3 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Sign In
+                  {{ submitting() ? "Signing in…" : "Sign In" }}
                 </button>
               </div>
             </div>
           </form>
+          }
         </div>
       </div>
     </div>

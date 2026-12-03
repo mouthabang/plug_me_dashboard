@@ -410,7 +410,7 @@
           <span class="me-3 h-11 w-11 overflow-hidden rounded-lg">
             <img src="/assets/images/user.png" alt="User" class="size-11" />
           </span>
-          <span class="me-1 block text-sm font-medium">Joseph</span>
+          <span class="me-1 block text-sm font-medium">{{ user()?.first_name }}</span>
           <svg
             class="size-5 text-gray-500 transition-transform duration-200 dark:text-gray-400"
             [class.rotate-180]="userMenuOpen()"
@@ -442,10 +442,10 @@
           <div class="px-3 py-2">
             <span
               class="block text-sm font-medium text-gray-700 dark:text-gray-400"
-              >Joseph Maluleka</span
+              >{{ user()?.first_name }} {{ user()?.last_name }}</span
             >
             <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400"
-              >joseph.user@plugme.co.ls</span
+              >{{ user()?.email ?? user()?.phone_number }}</span
             >
           </div>
 
@@ -511,8 +511,9 @@
           <div class="-mx-3 my-1.5 h-px bg-gray-100 dark:bg-gray-700"></div>
 
           <!-- Sign Out -->
-          <a
-            href="signin.html"
+          <button
+            type="button"
+            (click)="signOut()"
             role="menuitem"
             class="group/dropdown-menu-item relative flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-500 outline-hidden transition-colors duration-200 select-none hover:bg-red-50 hover:text-red-600 focus:bg-red-50 focus:text-red-600 dark:text-red-400 dark:hover:bg-red-500/10 dark:hover:text-red-400 dark:focus:bg-red-500/10 dark:focus:text-red-400"
           >
@@ -533,7 +534,7 @@
               />
             </svg>
             <span>Sign out</span>
-          </a>
+          </button>
         </div>
         }
       </div>

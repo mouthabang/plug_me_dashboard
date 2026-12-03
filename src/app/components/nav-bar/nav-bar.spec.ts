@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { provideHttpClientTesting } from "@angular/common/http/testing";
+import { provideRouter } from "@angular/router";
 import { NavBar } from "./nav-bar";
 
 describe("NavBar", () => {
@@ -8,6 +10,7 @@ describe("NavBar", () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [NavBar],
+      providers: [provideRouter([]), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(NavBar);

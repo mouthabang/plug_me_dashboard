@@ -1,1 +1,104 @@
-<p>users works!</p>
+<section
+  class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
+  [attr.aria-busy]="loading()"
+>
+  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+    <h1 class="text-lg font-semibold text-gray-800 dark:text-white/90">
+      {{ heading() }}
+      @if (result(); as page) {
+      <span class="text-sm font-normal text-gray-500">({{ page.meta.total }})</span>
+      }
+    </h1>
+    <input
+      type="search"
+      aria-label="Search by name, email or phone"
+      placeholder="Name, email or phone"
+      [value]="search()"
+      (input)="onSearch($event)"
+      maxlength="100"
+      class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 sm:w-72 dark:border-gray-700 dark:text-white/90"
+    />
+  </div>
+
+  @if (error(); as message) {
+  <p role="alert" class="px-4 pb-4 text-sm text-red-500 sm:px-6">{{ message }}</p>
+  }
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+      <thead class="border-y border-gray-200 text-xs text-gray-500 dark:border-gray-800">
+        <tr>
+          <th scope="col" class="px-4 py-3 sm:px-6">Name</th>
+          <th scope="col" class="px-4 py-3">Contact</th>
+          @if (!role()) {
+          <th scope="col" class="px-4 py-3">Role</th>
+          }
+          <th scope="col" class="px-4 py-3">Verified</th>
+          <th scope="col" class="px-4 py-3">Joined</th>
+          <th scope="col" class="px-4 py-3">Status</th>
+          <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of result()?.data ?? []; track user.id) {
+        <tr class="border-b border-gray-100 dark:border-gray-800">
+          <td class="px-4 py-3 font-medium sm:px-6">{{ user.first_name }} {{ user.last_name }}</td>
+          <td class="px-4 py-3">{{ user.email ?? user.phone_number }}</td>
+          @if (!role()) {
+          <td class="px-4 py-3 capitalize">{{ user.role.name }}</td>
+          }
+          <td class="px-4 py-3">{{ user.verified_at ? "Yes" : "No" }}</td>
+          <td class="px-4 py-3">{{ user.created_at | date: "mediumDate" }}</td>
+          <td
+            class="px-4 py-3 capitalize"
+            [class.text-red-500]="user.status === 'suspended'"
+          >
+            {{ user.status }}
+          </td>
+          <td class="px-4 py-3 text-right">
+            @if (!isSelf(user)) {
+            <button
+              type="button"
+              (click)="toggleStatus(user)"
+              [disabled]="saving() !== null"
+              class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:hover:bg-white/5"
+            >
+              {{ user.status === "active" ? "Suspend" : "Reactivate" }}
+              <span class="sr-only">{{ user.first_name }} {{ user.last_name }}</span>
+            </button>
+            }
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="7" class="px-4 py-6 text-center text-gray-500">
+            {{ loading() ? "Loading…" : "Nobody found." }}
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (result()?.meta; as meta) { @if (meta.last_page > 1) {
+  <nav aria-label="Pages" class="flex items-center justify-between px-4 py-3 text-sm sm:px-6">
+    <button
+      type="button"
+      [disabled]="meta.page <= 1 || loading()"
+      (click)="goTo(meta.page - 1)"
+      class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-60 dark:border-gray-700"
+    >
+      Previous
+    </button>
+    <span>Page {{ meta.page }} of {{ meta.last_page }}</span>
+    <button
+      type="button"
+      [disabled]="meta.page >= meta.last_page || loading()"
+      (click)="goTo(meta.page + 1)"
+      class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-60 dark:border-gray-700"
+    >
+      Next
+    </button>
+  </nav>
+  } }
+</section>

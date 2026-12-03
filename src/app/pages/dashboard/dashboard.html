@@ -1,5 +1,18 @@
-<div
-  class="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pt-4 pb-3 sm:px-6 dark:border-gray-800 dark:bg-white/3"
->
-  <p>dashboard works!</p>
-</div>
+<h1 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90">Dashboard</h1>
+
+@if (error(); as message) {
+<p role="alert" class="text-sm text-red-500">{{ message }}</p>
+}
+
+<dl class="grid grid-cols-1 gap-4 sm:grid-cols-3" [attr.aria-busy]="!totals() && !error()">
+  @for (item of totals() ?? []; track item.label) {
+  <div
+    class="rounded-2xl border border-gray-200 bg-white px-4 py-4 sm:px-6 dark:border-gray-800 dark:bg-white/3"
+  >
+    <dt class="text-sm text-gray-500 dark:text-gray-400">{{ item.label }}</dt>
+    <dd class="mt-1 text-title-sm font-semibold text-gray-800 dark:text-white/90">
+      {{ item.total }}
+    </dd>
+  </div>
+  }
+</dl>

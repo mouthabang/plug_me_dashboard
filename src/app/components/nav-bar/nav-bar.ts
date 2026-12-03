@@ -7,6 +7,8 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
+import { Router } from "@angular/router";
+import { Auth } from "../../services/auth";
 import { LayoutService } from "../../services/layout.service";
 
 @Component({
@@ -20,6 +22,10 @@ import { LayoutService } from "../../services/layout.service";
 })
 export class NavBar {
   private layout = inject(LayoutService);
+  private auth = inject(Auth);
+  private router = inject(Router);
+
+  readonly user = this.auth.user;
 
   readonly sidebarToggle = this.layout.sidebarToggle;
   readonly applicationMenuOpen = this.layout.applicationMenuOpen;
@@ -45,6 +51,11 @@ export class NavBar {
   toggleUserMenu() {
     this.userMenuOpen.update((v) => !v);
     this.notificationsOpen.set(false);
+  }
+
+  signOut() {
+    this.auth.logout();
+    void this.router.navigateByUrl("/");
   }
 
   checkScreenSize() {

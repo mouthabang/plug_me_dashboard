@@ -7,9 +7,6 @@ export class LayoutService {
   /** Desktop rail collapse + mobile drawer open state */
   readonly sidebarToggle = signal(false);
 
-  /** Show/hide the sidebar + header shell. */
-  readonly showShell = signal(false);
-
   /** Mobile-only secondary menu (the ⋯ button) */
   readonly applicationMenuOpen = signal(false);
 
@@ -31,12 +28,5 @@ export class LayoutService {
 
   closeApplicationMenu(): void {
     this.applicationMenuOpen.set(false);
-  }
-
-  toggleShell() {
-    this.showShell.update((v) => !v);
-  }
-  setShell(v: boolean) {
-    this.showShell.set(v);
   }
 }

@@ -54,8 +54,15 @@ export class NavBar {
   }
 
   signOut() {
-    this.auth.logout();
-    void this.router.navigateByUrl("/");
+    this.auth.logout().subscribe({
+      next: () => {
+        void this.router.navigateByUrl("/");
+      },
+      error: () => {
+        // Even if logout API fails, navigate to login
+        void this.router.navigateByUrl("/");
+      },
+    });
   }
 
   checkScreenSize() {

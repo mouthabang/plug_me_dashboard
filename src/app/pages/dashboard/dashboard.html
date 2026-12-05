@@ -1,18 +1,35 @@
-<h1 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90">Dashboard</h1>
+<h1
+  class="mb-4 md:mb-6 text-base md:text-lg lg:text-xl font-semibold text-gray-800 dark:text-white/90"
+>
+  Dashboard
+</h1>
 
 @if (error(); as message) {
-<p role="alert" class="text-sm text-red-500">{{ message }}</p>
+<p role="alert" class="text-xs md:text-sm text-red-500">{{ message }}</p>
 }
 
-<dl class="grid grid-cols-1 gap-4 sm:grid-cols-3" [attr.aria-busy]="!totals() && !error()">
-  @for (item of totals() ?? []; track item.label) {
+<dl class="grid grid-cols-1 gap-3 md:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  @if (totals(); as items) { @for (item of items; track item.label) {
   <div
-    class="rounded-2xl border border-gray-200 bg-white px-4 py-4 sm:px-6 dark:border-gray-800 dark:bg-white/3"
+    class="rounded-lg md:rounded-2xl border border-gray-200 bg-white px-3 md:px-4 py-3 md:py-4 sm:px-4 dark:border-gray-800 dark:bg-white/3"
   >
-    <dt class="text-sm text-gray-500 dark:text-gray-400">{{ item.label }}</dt>
-    <dd class="mt-1 text-title-sm font-semibold text-gray-800 dark:text-white/90">
+    <dt class="text-xs md:text-sm text-gray-500 dark:text-gray-400">
+      {{ item.label }}
+    </dt>
+    <dd
+      class="mt-1 text-lg md:text-xl lg:text-2xl font-semibold text-gray-800 dark:text-white/90"
+    >
       {{ item.total }}
     </dd>
   </div>
-  }
+  } } @else if (!error()) { @for (item of [1, 2, 3, 4]; track $index) {
+  <div
+    class="rounded-lg md:rounded-2xl border border-gray-200 bg-white px-3 md:px-4 py-3 md:py-4 sm:px-4 dark:border-gray-800 dark:bg-white/3"
+  >
+    <div class="animate-pulse">
+      <div class="h-4 w-20 rounded bg-gray-200 dark:bg-gray-800"></div>
+      <div class="mt-2 h-8 w-32 rounded bg-gray-200 dark:bg-gray-800"></div>
+    </div>
+  </div>
+  } }
 </dl>

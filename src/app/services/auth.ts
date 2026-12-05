@@ -1,16 +1,19 @@
 import { HttpClient } from "@angular/common/http";
 import { Service, computed, inject, signal } from "@angular/core";
-import { Observable, tap } from "rxjs";
+import { Observable, tap, throwError } from "rxjs";
 import { environment } from "../../environments/environment";
 import { NotAdminError } from "./api-error";
-import { Authenticated, LoginResult, Me, OtpChallenge } from "./api.models";
+import { Authenticated, LoginResult, Me, OtpChallenge, TokenRefresh } from "./api.models";
 
 const SESSION_KEY = "plugme.dashboard.session";
+const REFRESH_KEY = "plugme.dashboard.refresh";
 
 interface Session {
   token: string;
   /** Epoch milliseconds. */
   expiresAt: number;
+  refreshToken?: string;
+  refreshExpiresAt?: number;
   user: Me;
 }
 
@@ -72,15 +75,64 @@ export class Auth {
     );
   }
 
-  /** The API keeps no session: forgetting the token is what signs out. */
-  logout(): void {
+  refreshToken(): Observable<TokenRefresh> {
+    const session = this.session();
+    if (!session?.refreshToken) {
+      return throwError(() => new Error("No refresh token available"));
+    }
+
+    return this.http
+      .post<TokenRefresh>(`${environment.apiUrl}auth/refresh`, {
+        refresh_token: session.refreshToken,
+      })
+      .pipe(
+        tap((result) => {
+          this.updateToken(result);
+        }),
+      );
+  }
+
+  private updateToken(result: TokenRefresh): void {
+    const session = this.session();
+    if (!session) return;
+
+    const updatedSession: Session = {
+      ...session,
+      token: result.access_token,
+      expiresAt: Date.now() + result.expires_in * 1000,
+      refreshToken: result.refresh_token ?? session.refreshToken,
+      refreshExpiresAt: result.refresh_expires_in
+        ? Date.now() + result.refresh_expires_in * 1000
+        : session.refreshExpiresAt,
+    };
+
+    this.session.set(updatedSession);
+    this.saveSession(updatedSession);
+  }
+
+  /** Call logout endpoint, clear session and storage. */
+  logout(): Observable<void> {
+    return this.http
+      .post<void>(`${environment.apiUrl}auth/logout`, {})
+      .pipe(
+        tap(() => this.clearSession()),
+      );
+  }
+
+  clearSession(): void {
     this.session.set(null);
     try {
       localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem("plugme.dashboard.lastLogin");
       sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem("plugme.dashboard.lastLogin");
     } catch {
       // Storage can be unavailable.
     }
+  }
+
+  private clearSessionInternal(): void {
+    this.clearSession();
   }
 
   private start(result: Authenticated, keepLoggedIn: boolean): void {
@@ -91,14 +143,20 @@ export class Auth {
     const session: Session = {
       token: result.access_token,
       expiresAt: Date.now() + result.expires_in * 1000,
+      refreshToken: result.refresh_token,
+      refreshExpiresAt: result.refresh_expires_in
+        ? Date.now() + result.refresh_expires_in * 1000
+        : undefined,
       user: result.user,
     };
     this.session.set(session);
+    this.saveSession(session, keepLoggedIn);
+  }
+
+  private saveSession(session: Session, keepLoggedIn?: boolean): void {
     try {
-      (keepLoggedIn ? localStorage : sessionStorage).setItem(
-        SESSION_KEY,
-        JSON.stringify(session),
-      );
+      const storage = keepLoggedIn !== false ? localStorage : sessionStorage;
+      storage.setItem(SESSION_KEY, JSON.stringify(session));
     } catch {
       // Storage can be unavailable; the session lasts until the tab closes.
     }

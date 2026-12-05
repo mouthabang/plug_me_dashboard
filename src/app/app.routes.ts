@@ -29,10 +29,22 @@ export const routes: Routes = [
         title: "Users",
       },
       {
+        path: "admins",
+        loadComponent: () =>
+          import("./components/admins/admins").then((m) => m.Admins),
+        title: "Admins",
+      },
+      {
         path: "customers",
         loadComponent: () =>
           import("./components/customers/customers").then((m) => m.Customers),
         title: "Customers",
+      },
+      {
+        path: "roles",
+        loadComponent: () =>
+          import("./components/roles/roles").then((m) => m.Roles),
+        title: "Roles & Permissions",
       },
     ],
   },

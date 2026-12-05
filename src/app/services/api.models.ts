@@ -14,6 +14,7 @@ export interface User {
   status: UserStatus;
   verified_at: string | null;
   created_at: string;
+  last_login_at: string | null;
 }
 
 export interface Me extends User {
@@ -36,7 +37,17 @@ export interface Authenticated {
   access_token: string;
   /** Seconds. */
   expires_in: number;
+  refresh_token?: string;
+  refresh_expires_in?: number;
   user: Me;
+}
+
+export interface TokenRefresh {
+  access_token: string;
+  /** Seconds. */
+  expires_in: number;
+  refresh_token?: string;
+  refresh_expires_in?: number;
 }
 
 export type LoginResult =

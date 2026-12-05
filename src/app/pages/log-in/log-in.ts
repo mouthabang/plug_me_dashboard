@@ -4,6 +4,7 @@ import { FormsModule, NgForm } from "@angular/forms";
 import { apiErrorMessage } from "../../services/api-error";
 import { OtpChallenge } from "../../services/api.models";
 import { Auth } from "../../services/auth";
+import { ToastService } from "../../services/toast";
 
 declare const google: any;
 
@@ -16,6 +17,7 @@ declare const google: any;
 export class LogIn implements AfterViewInit {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   clientId =
     "170568683405-soeutvickbsgg9iu2mu75capevak6pne.apps.googleusercontent.com";
@@ -73,7 +75,10 @@ export class LogIn implements AfterViewInit {
         next: (result) => {
           this.submitting.set(false);
           if (result.status === "authenticated") {
-            void this.router.navigateByUrl("/dashboard");
+            this.showLastLoginToast(result.user.last_login_at);
+            setTimeout(() => {
+              void this.router.navigateByUrl("/dashboard");
+            }, 500);
           } else {
             this.password.set("");
             this.challenge.set(result.otp);
@@ -91,9 +96,12 @@ export class LogIn implements AfterViewInit {
     this.auth
       .verifyOtp(challenge.id, this.code().trim(), this.keepLoggedIn())
       .subscribe({
-        next: () => {
+        next: (result) => {
           this.submitting.set(false);
-          void this.router.navigateByUrl("/dashboard");
+          this.showLastLoginToast(result.user.last_login_at);
+          setTimeout(() => {
+            void this.router.navigateByUrl("/dashboard");
+          }, 500);
         },
         error: (error: unknown) => {
           this.code.set("");
@@ -133,5 +141,40 @@ export class LogIn implements AfterViewInit {
   private fail(error: unknown): void {
     this.submitting.set(false);
     this.error.set(apiErrorMessage(error));
+  }
+
+  private showLastLoginToast(lastLoginAt: string | null): void {
+    if (!lastLoginAt) {
+      this.toast.info("Welcome! This is your first login.");
+      return;
+    }
+
+    const lastLogin = new Date(lastLoginAt);
+    const now = new Date();
+    const diffMs = now.getTime() - lastLogin.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+
+    let timeAgo: string;
+    if (diffDays > 0) {
+      timeAgo = `${diffDays} day${diffDays > 1 ? "s" : ""} ago`;
+    } else if (diffHours > 0) {
+      timeAgo = `${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
+    } else {
+      const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      timeAgo = `${diffMinutes} minute${diffMinutes > 1 ? "s" : ""} ago`;
+    }
+
+    const dateStr = lastLogin.toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: lastLogin.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+    });
+    const timeStr = lastLogin.toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    this.toast.info(`${dateStr} at ${timeStr} (${timeAgo})`);
   }
 }

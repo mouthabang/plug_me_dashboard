@@ -46,6 +46,18 @@ export const routes: Routes = [
           import("./components/roles/roles").then((m) => m.Roles),
         title: "Roles & Permissions",
       },
+      {
+        path: "audit-logs",
+        loadComponent: () =>
+          import("./components/audit-logs/audit-logs").then((m) => m.AuditLogs),
+        title: "Audit Logs",
+      },
+      {
+        path: "profile",
+        loadComponent: () =>
+          import("./pages/profile/profile").then((m) => m.Profile),
+        title: "My Profile",
+      },
     ],
   },
   {

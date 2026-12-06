@@ -75,6 +75,31 @@ export class Auth {
     );
   }
 
+  /** Answers alike whether or not the account exists. */
+  forgotPassword(identifier: string): Observable<OtpChallenge> {
+    return this.http.post<OtpChallenge>(
+      `${environment.apiUrl}auth/password/forgot`,
+      { identifier },
+    );
+  }
+
+  resetPassword(
+    otpId: string,
+    code: string,
+    password: string,
+    passwordConfirm: string,
+  ): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(
+      `${environment.apiUrl}auth/password/reset`,
+      {
+        otp_id: otpId,
+        code,
+        password,
+        password_confirm: passwordConfirm,
+      },
+    );
+  }
+
   refreshToken(): Observable<TokenRefresh> {
     const session = this.session();
     if (!session?.refreshToken) {
@@ -92,6 +117,16 @@ export class Auth {
       );
   }
 
+  /** Replaces the signed-in user, after they change their own account. */
+  setUser(user: Me): void {
+    const session = this.session();
+    if (!session) return;
+
+    const updatedSession: Session = { ...session, user };
+    this.session.set(updatedSession);
+    this.saveSession(updatedSession, keptLoggedIn());
+  }
+
   private updateToken(result: TokenRefresh): void {
     const session = this.session();
     if (!session) return;
@@ -107,7 +142,7 @@ export class Auth {
     };
 
     this.session.set(updatedSession);
-    this.saveSession(updatedSession);
+    this.saveSession(updatedSession, keptLoggedIn());
   }
 
   /** Call logout endpoint, clear session and storage. */
@@ -160,6 +195,15 @@ export class Auth {
     } catch {
       // Storage can be unavailable; the session lasts until the tab closes.
     }
+  }
+}
+
+/** Whether the session is kept across browser restarts (localStorage) or only for the tab. */
+function keptLoggedIn(): boolean {
+  try {
+    return localStorage.getItem(SESSION_KEY) !== null;
+  } catch {
+    return false;
   }
 }
 

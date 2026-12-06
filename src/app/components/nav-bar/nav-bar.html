@@ -1,14 +1,12 @@
 <!-- App Header -->
 <header
-  class="sticky top-0 z-50 flex w-full shrink-0 border-gray-200 bg-white xl:border-b dark:border-gray-800 dark:bg-gray-900"
+  class="sticky top-0 z-50 flex w-full shrink-0 border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
 >
   <div
-    class="flex grow flex-col items-center justify-between xl:flex-row xl:px-6"
+    class="flex grow items-center justify-between gap-3 px-3 py-3 sm:px-4 xl:px-6 xl:py-4"
   >
     <!-- Left side content -->
-    <div
-      class="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 xl:justify-normal xl:border-b-0 xl:px-0 xl:py-4 dark:border-gray-800"
-    >
+    <div class="flex min-w-0 items-center gap-2 sm:gap-4">
       <!-- Sidebar Toggle Button -->
       <button
         type="button"
@@ -52,60 +50,30 @@
       </button>
 
       <!-- Mobile Logo -->
-      <!-- Mobile Logo -->
-      <a href="/" class="flex items-center gap-2 xl:hidden">
+      <a routerLink="/dashboard" class="flex min-w-0 items-center gap-2 xl:hidden">
         <img
-          class="h-8 w-8 shrink-0 object-contain"
+          class="size-8 shrink-0 object-contain"
           src="/assets/images/favicon.ico.webp"
           alt="PlugMe Logo"
         />
         <span
-          class="text-base font-normal text-gray-900 whitespace-nowrap dark:text-white"
+          class="truncate text-base font-medium text-gray-900 dark:text-white"
         >
           Plug Me
         </span>
       </a>
-
-      <!-- Mobile Application Menu Toggle -->
-      <button
-        type="button"
-        (click)="toggleApplicationMenu()"
-        [attr.aria-expanded]="applicationMenuOpen()"
-        aria-label="Toggle application menu"
-        class="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border-none bg-transparent text-gray-700 transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden xl:hidden dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-white"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="12" r="1" />
-          <circle cx="19" cy="12" r="1" />
-          <circle cx="5" cy="12" r="1" />
-        </svg>
-      </button>
     </div>
 
     <!-- Right Side Content -->
-    <div
-      class="w-full items-center justify-between gap-4 px-5 py-4 shadow-theme-md xl:flex xl:justify-end xl:px-0 xl:shadow-none"
-      [class.flex]="applicationMenuOpen()"
-      [class.hidden]="!applicationMenuOpen()"
-    >
-      <div class="flex items-center gap-2 2xsm:gap-3">
+    <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div class="flex items-center">
         <!-- Notification Dropdown -->
         <div class="relative" data-dropdown>
           <button
             type="button"
             (click)="toggleNotifications()"
             [attr.aria-expanded]="notificationsOpen()"
-            class="relative inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-gray-300 bg-transparent text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
+            class="relative inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-[10px] border border-gray-300 bg-transparent text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
             aria-label="Toggle notifications"
           >
             @if (notifying()) {
@@ -399,20 +367,26 @@
       <!-- User Dropdown -->
       <div class="relative" data-dropdown>
         <button
+          id="user-menu-button"
           type="button"
           aria-haspopup="menu"
           [attr.aria-expanded]="userMenuOpen()"
           aria-controls="user-menu"
           aria-label="User menu"
           (click)="toggleUserMenu()"
-          class="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400"
+          class="dropdown-toggle flex items-center gap-2 rounded-full p-0.5 text-gray-700 transition-colors hover:bg-gray-50 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden sm:gap-3 sm:rounded-xl sm:pe-2 dark:text-gray-400 dark:hover:bg-white/5"
         >
-          <span class="me-3 h-11 w-11 overflow-hidden rounded-lg">
-            <img src="/assets/images/user.png" alt="User" class="size-11" />
-          </span>
-          <span class="me-1 block text-sm font-medium">{{ user()?.first_name }}</span>
+          <app-avatar
+            class="size-10 sm:size-11"
+            [src]="user()?.profile_picture"
+            [alt]="user()?.first_name ?? 'User'"
+          />
+          <span
+            class="hidden max-w-32 truncate text-sm font-medium sm:block"
+            >{{ user()?.first_name }}</span
+          >
           <svg
-            class="size-5 text-gray-500 transition-transform duration-200 dark:text-gray-400"
+            class="hidden size-5 text-gray-500 transition-transform duration-200 sm:block dark:text-gray-400"
             [class.rotate-180]="userMenuOpen()"
             [class.rotate-0]="!userMenuOpen()"
             width="20"
@@ -437,23 +411,32 @@
           role="menu"
           aria-orientation="vertical"
           aria-labelledby="user-menu-button"
-          class="absolute right-0 top-full z-50 mt-2 flex w-56 sm:w-64 flex-col gap-1 rounded-lg sm:rounded-2xl border border-gray-200 bg-white p-2 sm:p-3 shadow-theme-lg outline-none dark:border-gray-800 dark:bg-[#1E2635]"
+          class="absolute right-0 top-full z-50 mt-2 flex w-[min(16rem,calc(100vw-1.5rem))] flex-col gap-1 rounded-xl sm:rounded-2xl border border-gray-200 bg-white p-2 sm:p-3 shadow-theme-lg outline-none dark:border-gray-800 dark:bg-[#1E2635]"
         >
-          <div class="px-3 py-2">
-            <span
-              class="block text-sm font-medium text-gray-700 dark:text-gray-400"
-              >{{ user()?.first_name }} {{ user()?.last_name }}</span
-            >
-            <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400"
-              >{{ user()?.email ?? user()?.phone_number }}</span
-            >
+          <div class="flex items-center gap-3 px-3 py-2">
+            <app-avatar
+              class="size-10"
+              [src]="user()?.profile_picture"
+              [alt]="user()?.first_name ?? 'User'"
+            />
+            <div class="min-w-0">
+              <span
+                class="block truncate text-sm font-medium text-gray-700 dark:text-gray-300"
+                >{{ user()?.first_name }} {{ user()?.last_name }}</span
+              >
+              <span
+                class="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400"
+                >{{ user()?.email ?? user()?.phone_number }}</span
+              >
+            </div>
           </div>
 
           <div class="-mx-3 my-1.5 h-px bg-gray-100 dark:bg-gray-700"></div>
 
           <!-- Edit Profile -->
           <a
-            href="profile.html"
+            routerLink="/profile"
+            (click)="userMenuOpen.set(false)"
             role="menuitem"
             class="group/dropdown-menu-item relative flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 outline-hidden transition-colors duration-200 select-none hover:bg-gray-100 hover:text-gray-700 focus:bg-gray-100 focus:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-300 dark:focus:bg-white/5 dark:focus:text-gray-300"
           >
@@ -476,9 +459,11 @@
             <span>Edit profile</span>
           </a>
 
-          <!-- Account Settings -->
+          <!-- Change Password -->
           <a
-            href="profile.html"
+            routerLink="/profile"
+            fragment="security"
+            (click)="userMenuOpen.set(false)"
             role="menuitem"
             class="group/dropdown-menu-item relative flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 outline-hidden transition-colors duration-200 select-none hover:bg-gray-100 hover:text-gray-700 focus:bg-gray-100 focus:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-300 dark:focus:bg-white/5 dark:focus:text-gray-300"
           >
@@ -505,7 +490,7 @@
                 stroke-linejoin="round"
               />
             </svg>
-            <span>Account settings</span>
+            <span>Change password</span>
           </a>
 
           <div class="-mx-3 my-1.5 h-px bg-gray-100 dark:bg-gray-700"></div>
@@ -541,3 +526,4 @@
     </div>
   </div>
 </header>
+

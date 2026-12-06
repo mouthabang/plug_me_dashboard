@@ -5,11 +5,17 @@ import { apiErrorMessage } from "../../services/api-error";
 import { OtpChallenge } from "../../services/api.models";
 import { Auth } from "../../services/auth";
 import { ToastService } from "../../services/toast";
+import { environment } from "../../../environments/environment";
+import { ForgotPassword } from "./forgot-password/forgot-password";
 
 declare const google: any;
 
+// GSI warns if initialize() runs more than once per page, so it is shared by every LogIn instance.
+let googleInitialized = false;
+let onGoogleCredential: () => void = () => {};
+
 @Component({
-  imports: [FormsModule],
+  imports: [FormsModule, ForgotPassword],
   selector: "app-log-in",
   styleUrl: "./log-in.scss",
   templateUrl: "./log-in.html",
@@ -19,8 +25,6 @@ export class LogIn implements AfterViewInit {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
-  clientId =
-    "170568683405-soeutvickbsgg9iu2mu75capevak6pne.apps.googleusercontent.com";
   readonly showPassword = signal(false);
   readonly keepLoggedIn = signal(false);
 
@@ -35,21 +39,65 @@ export class LogIn implements AfterViewInit {
   readonly challenge = signal<OtpChallenge | null>(null);
   readonly code = signal("");
 
+  readonly resetting = signal(false);
+
+  readonly year = new Date().getFullYear();
+  /** The services and colours of the PlugMe logo artwork. */
+  readonly services = [
+    { name: "Plumbing", color: "#1ba1e2" },
+    { name: "Electricity", color: "#ffc107" },
+    { name: "General repairs", color: "#43a047" },
+    { name: "Painting", color: "#9c4dcc" },
+    { name: "HVAC", color: "#26c6da" },
+    { name: "Security", color: "#ff8a00" },
+    { name: "Public services", color: "#64b5f6" },
+  ];
+
   ngAfterViewInit() {
-    // Ensure google object exists (script loaded)
+    // The API has no Google sign-in yet. The token must never be logged.
+    onGoogleCredential = () => this.notAvailable("Signing in with Google");
+
     if (typeof google !== "undefined") {
+      this.renderGoogleButton();
+    } else {
+      document
+        .getElementById("gsi-client")
+        ?.addEventListener("load", () => this.renderGoogleButton(), { once: true });
+    }
+  }
+
+  private renderGoogleButton(): void {
+    const container = document.getElementById("google-btn");
+    if (!container) return;
+
+    if (!googleInitialized) {
       google.accounts.id.initialize({
-        client_id: this.clientId,
-        // The API has no Google sign-in yet. The token must never be logged.
-        callback: () => this.notAvailable("Signing in with Google"),
+        client_id: environment.googleClientId,
+        callback: () => onGoogleCredential(),
         auto_select: false,
       });
-
-      google.accounts.id.renderButton(document.getElementById("google-btn"), {
-        theme: "outline",
-        size: "large",
-      });
+      googleInitialized = true;
     }
+
+    google.accounts.id.renderButton(container, {
+      theme: "outline",
+      size: "large",
+      // Google caps the width at 400px.
+      width: Math.min(container.clientWidth || 400, 400),
+    });
+  }
+
+  startReset(): void {
+    this.error.set(null);
+    this.notice.set(null);
+    this.resetting.set(true);
+  }
+
+  onResetDone(message: string): void {
+    this.resetting.set(false);
+    this.password.set("");
+    this.error.set(null);
+    this.notice.set(message);
   }
 
   notAvailable(feature: string): void {
@@ -162,7 +210,10 @@ export class LogIn implements AfterViewInit {
       timeAgo = `${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
     } else {
       const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-      timeAgo = `${diffMinutes} minute${diffMinutes > 1 ? "s" : ""} ago`;
+      timeAgo =
+        diffMinutes < 1
+          ? "just now"
+          : `${diffMinutes} minute${diffMinutes > 1 ? "s" : ""} ago`;
     }
 
     const dateStr = lastLogin.toLocaleDateString(undefined, {
@@ -175,6 +226,6 @@ export class LogIn implements AfterViewInit {
       minute: "2-digit",
     });
 
-    this.toast.info(`${dateStr} at ${timeStr} (${timeAgo})`);
+    this.toast.info(`Last login: ${dateStr} at ${timeStr} (${timeAgo})`);
   }
 }

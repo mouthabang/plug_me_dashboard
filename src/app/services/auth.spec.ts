@@ -27,6 +27,7 @@ const signedIn = (role: RoleName): Authenticated => ({
     status: "active",
     verified_at: null,
     created_at: "2026-12-01T00:00:00.000Z",
+    last_login_at: null,
     permissions: [],
   },
 });

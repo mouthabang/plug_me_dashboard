@@ -1,18 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   HostListener,
   inject,
   signal,
-  viewChild,
 } from "@angular/core";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { Auth } from "../../services/auth";
+import { Avatar } from "../avatar/avatar";
 import { LayoutService } from "../../services/layout.service";
 
 @Component({
   selector: "app-nav-bar",
+  imports: [Avatar, RouterLink],
   templateUrl: "./nav-bar.html",
   styleUrl: "./nav-bar.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +28,6 @@ export class NavBar {
   readonly user = this.auth.user;
 
   readonly sidebarToggle = this.layout.sidebarToggle;
-  readonly applicationMenuOpen = this.layout.applicationMenuOpen;
   readonly isMobile = signal(window.innerWidth < 1280);
 
   readonly notificationsOpen = signal(false);
@@ -37,9 +36,6 @@ export class NavBar {
 
   toggleSidebar() {
     this.layout.toggleSidebar();
-  }
-  toggleApplicationMenu() {
-    this.layout.toggleApplicationMenu();
   }
 
   toggleNotifications() {
@@ -67,7 +63,6 @@ export class NavBar {
 
   checkScreenSize() {
     this.isMobile.set(window.innerWidth < 1280);
-    if (!this.isMobile()) this.layout.closeApplicationMenu();
   }
 
   @HostListener("document:click", ["$event"])

@@ -1,0 +1,203 @@
+<section
+  class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
+  [attr.aria-busy]="loading()"
+>
+  <div class="flex flex-col gap-3 px-4 py-4 sm:px-6">
+    <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+      <h1 class="text-base md:text-lg font-semibold text-gray-800 dark:text-white/90">
+        Audit logs
+        @if (result(); as page) {
+        <span class="text-xs md:text-sm font-normal text-gray-500">({{ page.meta.total }})</span>
+        }
+      </h1>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        Every change an admin makes, including refused attempts. Logs can't be edited or deleted.
+      </p>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <input
+        type="search"
+        aria-label="Search by admin name or email"
+        placeholder="Admin name or email"
+        [value]="search()"
+        (input)="onSearch($event)"
+        maxlength="100"
+        class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90"
+      />
+      <select
+        aria-label="Action"
+        [value]="action()"
+        (change)="onFilter('action', $event)"
+        class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option value="">All actions</option>
+        @for (item of actions; track item.value) {
+        <option [value]="item.value">{{ item.label }}</option>
+        }
+      </select>
+      <select
+        aria-label="Outcome"
+        [value]="outcome()"
+        (change)="onFilter('outcome', $event)"
+        class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option value="">All outcomes</option>
+        <option value="true">Succeeded</option>
+        <option value="false">Refused or failed</option>
+      </select>
+      <label class="flex items-center gap-2 text-xs text-gray-500">
+        From
+        <input
+          type="date"
+          [value]="from()"
+          [max]="to() || null"
+          (change)="onFilter('from', $event)"
+          class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90"
+        />
+      </label>
+      <label class="flex items-center gap-2 text-xs text-gray-500">
+        To
+        <input
+          type="date"
+          [value]="to()"
+          [min]="from() || null"
+          (change)="onFilter('to', $event)"
+          class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90"
+        />
+      </label>
+    </div>
+    @if (hasFilters()) {
+    <button
+      type="button"
+      (click)="clearFilters()"
+      class="self-start text-xs font-medium text-[#00387b] hover:underline dark:text-sky-300"
+    >
+      Clear filters
+    </button>
+    }
+  </div>
+
+  @if (error(); as message) {
+  <p role="alert" class="px-4 pb-4 text-sm text-red-500 sm:px-6">{{ message }}</p>
+  }
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs md:text-sm text-gray-700 dark:text-gray-300">
+      <thead class="border-y border-gray-200 text-xs text-gray-500 dark:border-gray-800">
+        <tr>
+          <th scope="col" class="px-2 md:px-4 py-3 sm:px-6">When</th>
+          <th scope="col" class="px-2 md:px-4 py-3">Admin</th>
+          <th scope="col" class="px-2 md:px-4 py-3">Action</th>
+          <th scope="col" class="px-2 md:px-4 py-3 hidden md:table-cell">Target</th>
+          <th scope="col" class="px-2 md:px-4 py-3">Outcome</th>
+          <th scope="col" class="px-2 md:px-4 py-3"><span class="sr-only">Details</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (log of result()?.data ?? []; track log.id) {
+        <tr class="border-b border-gray-100 dark:border-gray-800">
+          <td class="px-2 md:px-4 py-3 sm:px-6 whitespace-nowrap text-xs">
+            <time [attr.datetime]="log.created_at" [title]="log.created_at | date: 'full'">
+              {{ log.created_at | date: "d MMM y, HH:mm:ss" }}
+            </time>
+          </td>
+          <td class="px-2 md:px-4 py-3">
+            <div class="font-medium truncate">{{ log.actor.name }}</div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+              {{ log.actor.email }}@if (!log.actor.id) { · account deleted }
+            </div>
+          </td>
+          <td class="px-2 md:px-4 py-3">
+            <div>{{ label(log) }}</div>
+            @if (summary(log); as text) {
+            <div class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-64" [title]="text">{{ text }}</div>
+            }
+          </td>
+          <td class="px-2 md:px-4 py-3 hidden md:table-cell text-xs">{{ target(log) ?? "—" }}</td>
+          <td class="px-2 md:px-4 py-3">
+            @if (log.succeeded) {
+            <span class="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-500/15 dark:text-green-400">Succeeded</span>
+            } @else {
+            <span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-400 whitespace-nowrap">
+              {{ log.status_code >= 500 ? "Failed" : "Refused" }} ({{ log.status_code }})
+            </span>
+            }
+          </td>
+          <td class="px-2 md:px-4 py-3 text-right">
+            <button
+              type="button"
+              (click)="toggle(log)"
+              [attr.aria-expanded]="expanded() === log.id"
+              class="rounded-lg border border-gray-300 px-2 md:px-3 py-1 md:py-1.5 text-xs font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/5 whitespace-nowrap"
+            >
+              {{ expanded() === log.id ? "Hide" : "Details" }}
+            </button>
+          </td>
+        </tr>
+        @if (expanded() === log.id) {
+        <tr class="border-b border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-white/2">
+          <td colspan="6" class="px-4 py-4 sm:px-6">
+            <dl class="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+              <div><dt class="text-gray-500">Request</dt><dd class="font-mono break-all">{{ log.method }} {{ log.path }}</dd></div>
+              <div><dt class="text-gray-500">IP address</dt><dd>{{ log.ip_address ?? "Unknown" }}</dd></div>
+              <div class="sm:col-span-2"><dt class="text-gray-500">Device</dt><dd class="break-all">{{ log.user_agent ?? "Unknown" }}</dd></div>
+              @if (log.resource.id) {
+              <div class="sm:col-span-2"><dt class="text-gray-500">Record</dt><dd class="font-mono break-all">{{ log.resource.type }} {{ log.resource.id }}</dd></div>
+              }
+              @if (log.details) {
+              <div class="sm:col-span-2 lg:col-span-4">
+                <dt class="text-gray-500">Sent</dt>
+                <dd><pre class="mt-1 overflow-x-auto rounded-lg bg-white p-3 font-mono text-xs dark:bg-gray-900">{{ log.details | json }}</pre></dd>
+              </div>
+              }
+            </dl>
+          </td>
+        </tr>
+        }
+        } @empty {
+          @if (loading()) {
+            @for (item of [1, 2, 3, 4, 5]; track $index) {
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="px-2 md:px-4 py-3 sm:px-6"><div class="animate-pulse h-4 w-28 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse space-y-2"><div class="h-4 w-28 rounded bg-gray-200 dark:bg-gray-800"></div><div class="h-3 w-36 rounded bg-gray-200 dark:bg-gray-800"></div></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse h-4 w-24 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3 hidden md:table-cell"><div class="animate-pulse h-4 w-24 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse h-5 w-20 rounded-full bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3 text-right"><div class="animate-pulse ml-auto h-7 w-16 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+            </tr>
+            }
+          } @else {
+          <tr>
+            <td colspan="6" class="px-4 py-6 text-center text-gray-500">
+              {{ hasFilters() ? "No logs match these filters." : "No admin activity yet." }}
+            </td>
+          </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (result()?.meta; as meta) { @if (meta.last_page > 1) {
+  <nav aria-label="Pages" class="flex items-center justify-between px-4 py-3 text-sm sm:px-6">
+    <button
+      type="button"
+      [disabled]="meta.page <= 1 || loading()"
+      (click)="goTo(meta.page - 1)"
+      class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-60 dark:border-gray-700"
+    >
+      Previous
+    </button>
+    <span>Page {{ meta.page }} of {{ meta.last_page }}</span>
+    <button
+      type="button"
+      [disabled]="meta.page >= meta.last_page || loading()"
+      (click)="goTo(meta.page + 1)"
+      class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-60 dark:border-gray-700"
+    >
+      Next
+    </button>
+  </nav>
+  } }
+</section>

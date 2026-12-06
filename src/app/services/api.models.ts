@@ -52,3 +52,19 @@ export interface TokenRefresh {
 
 export type LoginResult =
   Authenticated | { status: "otp_required"; otp: OtpChallenge };
+
+/** One thing an admin did. Names are as they were at the time. */
+export interface AuditLog {
+  id: string;
+  actor: { id: string | null; name: string; email: string | null };
+  action: string;
+  resource: { type: string | null; id: string | null; name: string | null };
+  method: string;
+  path: string;
+  status_code: number;
+  succeeded: boolean;
+  ip_address: string | null;
+  user_agent: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}

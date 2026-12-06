@@ -7,7 +7,7 @@ import { ToastService } from "../../services/toast";
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="fixed top-4 right-4 z-[9999] space-y-2 max-w-sm pointer-events-auto">
+    <div class="fixed top-20 xl:top-24 right-4 z-[9999] space-y-2 max-w-sm pointer-events-auto">
       @for (toast of toastService.toasts$(); track toast.id) {
         <div
           [ngClass]="{

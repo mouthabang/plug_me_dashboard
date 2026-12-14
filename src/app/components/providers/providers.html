@@ -72,6 +72,9 @@
               class="rounded-full px-2 py-0.5 text-xs font-medium"
               [class]="verification[provider.verification_status].style"
             >{{ verification[provider.verification_status].label }}</span>
+            @if (provider.rating.top_rated) {
+            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" data-testid="top-rated">Top Rated</span>
+            }
             <span class="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
               <span
                 class="h-1.5 w-1.5 rounded-full"
@@ -84,6 +87,15 @@
           <p class="truncate text-sm text-gray-500 dark:text-gray-400">
             {{ provider.user.email ?? provider.user.phone_number }}
             &middot; {{ provider.experience_years }} {{ provider.experience_years === 1 ? "year's" : "years'" }} experience
+            &middot;
+            <span data-testid="provider-rating">
+              @if (provider.rating.count) {
+              {{ provider.rating.average | number: '1.1-1' }}★ from {{ provider.rating.count }} {{ provider.rating.count === 1 ? 'rating' : 'ratings' }}
+              (weighted {{ provider.rating.weighted | number: '1.2-2' }})
+              } @else {
+              No ratings yet
+              }
+            </span>
           </p>
           @if (provider.verification_status === 'rejected' && provider.rejection_reason) {
           <p class="mt-1 text-sm text-red-700 dark:text-red-300">Rejected: {{ provider.rejection_reason }}</p>

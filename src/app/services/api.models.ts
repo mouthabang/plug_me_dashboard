@@ -135,6 +135,12 @@ export interface Provider {
   rejection_reason: string | null;
   /** When an admin last approved or rejected the provider. */
   reviewed_at: string | null;
+  /** What clients read about the provider's work. */
+  bio: string | null;
+  /** How far from home the provider travels, in km. */
+  service_radius_km: number;
+  /** Rating count, average, Bayesian-weighted rating and Top Rated (Spec 6). */
+  rating: { count: number; average: number | null; weighted: number; top_rated: boolean };
   is_available: boolean;
   created_at: string;
   user: {

@@ -18,6 +18,9 @@ describe("Providers", () => {
     verification_status: "pending",
     rejection_reason: null,
     reviewed_at: null,
+    bio: null,
+    service_radius_km: 15,
+    rating: { count: 0, average: null, weighted: 4.3, top_rated: false },
     is_available: false,
     created_at: "2026-12-14T10:00:00Z",
     user: {
@@ -138,5 +141,21 @@ describe("Providers", () => {
       status: "rejected",
       reason: "The ID photo is blurry",
     });
+  });
+  it("shows each provider's rating, and Top Rated only when they qualify (Spec 6.4)", async () => {
+    const text = (id: string) =>
+      [...fixture.nativeElement.querySelectorAll(`[data-testid="${id}"]`)].map((el) => (el as HTMLElement).textContent?.replace(/\s+/g, " ").trim());
+    expect(text("provider-rating")).toEqual(["No ratings yet"]);
+    expect(text("top-rated")).toEqual([]);
+
+    catalog.providers.mockReturnValue(
+      of(page([provider({ rating: { count: 17, average: 4.94, weighted: 4.7037, top_rated: true } })])),
+    );
+    component.load(1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text("provider-rating")).toEqual(["4.9★ from 17 ratings (weighted 4.70)"]);
+    expect(text("top-rated")).toEqual(["Top Rated"]);
   });
 });

@@ -96,7 +96,25 @@ export interface ServiceInput {
 
 export type VerificationStatus = "pending" | "verified" | "rejected";
 
-/** Provider registration payload. */
+/** A Lesotho ID or passport (required), or a trade certificate (optional). */
+export type DocumentKind = "id_document" | "trade_document";
+
+/** A verification document a provider uploaded. Its file is only served to admins. */
+export interface ProviderDocument {
+  id: string;
+  kind: DocumentKind;
+  /** image/webp for photos, application/pdf for PDFs. */
+  content_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+/** An admin's decision. A rejection needs a reason, which is texted to the provider. */
+export type VerificationDecision =
+  | { status: "verified" }
+  | { status: "rejected"; reason: string };
+
+/** Provider registration payload. Verification starts pending. */
 export interface CreateProviderDto {
   user_id: string;
   category_id: string;
@@ -104,7 +122,6 @@ export interface CreateProviderDto {
   home_lat: number;
   home_lng: number;
   service_ids: string[];
-  verification_status?: VerificationStatus;
 }
 
 /** A provider's details, with who they are and their category. */
@@ -114,6 +131,10 @@ export interface Provider {
   category_id: string;
   experience_years: number;
   verification_status: VerificationStatus;
+  /** Why an admin rejected the documents, while rejected. */
+  rejection_reason: string | null;
+  /** When an admin last approved or rejected the provider. */
+  reviewed_at: string | null;
   is_available: boolean;
   created_at: string;
   user: {

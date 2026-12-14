@@ -2,7 +2,17 @@ import { HttpClient } from "@angular/common/http";
 import { Service, inject } from "@angular/core";
 import { Observable, forkJoin, map, of, switchMap } from "rxjs";
 import { environment } from "../../environments/environment";
-import { Category, CreateProviderDto, OfferedService, Page, Provider, ServiceInput } from "./api.models";
+import {
+  Category,
+  CreateProviderDto,
+  OfferedService,
+  Page,
+  Provider,
+  ProviderDocument,
+  ServiceInput,
+  VerificationDecision,
+  VerificationStatus,
+} from "./api.models";
 
 /** The most the API returns on one page. */
 const MAX_LIMIT = 100;
@@ -47,10 +57,31 @@ export class CatalogApi {
     return this.http.patch<OfferedService>(`${this.api}services/${id}`, change);
   }
 
-  providers(page: number, limit: number): Observable<Page<Provider>> {
+  /** Providers, the newest first; only those with a verification status, if given. */
+  providers(
+    page: number,
+    limit: number,
+    status?: VerificationStatus,
+  ): Observable<Page<Provider>> {
     return this.http.get<Page<Provider>>(`${this.api}providers`, {
-      params: { page, limit },
+      params: status ? { page, limit, verification_status: status } : { page, limit },
     });
+  }
+
+  providerDocuments(providerId: string): Observable<ProviderDocument[]> {
+    return this.http.get<ProviderDocument[]>(`${this.api}providers/${providerId}/documents`);
+  }
+
+  /** A document's file. Fetched with the admin's token: there is no public link. */
+  providerDocumentFile(providerId: string, documentId: string): Observable<Blob> {
+    return this.http.get(`${this.api}providers/${providerId}/documents/${documentId}/file`, {
+      responseType: "blob",
+    });
+  }
+
+  /** Approves or rejects a provider. They are texted the decision. */
+  decideVerification(providerId: string, decision: VerificationDecision): Observable<Provider> {
+    return this.http.patch<Provider>(`${this.api}providers/${providerId}/verification`, decision);
   }
 
   /** Moves a provider to another category, and so to its services. */

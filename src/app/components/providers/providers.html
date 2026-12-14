@@ -25,6 +25,29 @@
     </button>
   </header>
 
+  <div class="flex flex-wrap gap-2 border-b border-gray-100 px-4 py-3 sm:px-6 dark:border-gray-800" role="group" aria-label="Show providers">
+    @for (option of filters; track option.value) {
+    <button
+      type="button"
+      (click)="setFilter(option.value)"
+      [attr.aria-pressed]="filter() === option.value"
+      class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden"
+      [class]="filter() === option.value
+        ? 'border-[#00387b] bg-[#00387b] text-white'
+        : 'border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5'"
+    >
+      {{ option.label }}
+      @if (option.value === 'pending' && pendingCount()) {
+      <span
+        class="rounded-full px-1.5 text-xs font-semibold"
+        [class]="filter() === 'pending' ? 'bg-white text-[#00387b]' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'"
+        data-testid="pending-count"
+      >{{ pendingCount() }}<span class="sr-only"> waiting</span></span>
+      }
+    </button>
+    }
+  </div>
+
   @if (error(); as message) {
   <p role="alert" class="px-4 py-6 text-sm text-red-600 sm:px-6 dark:text-red-300">{{ message }}</p>
   } @else if (result(); as page) {
@@ -62,6 +85,9 @@
             {{ provider.user.email ?? provider.user.phone_number }}
             &middot; {{ provider.experience_years }} {{ provider.experience_years === 1 ? "year's" : "years'" }} experience
           </p>
+          @if (provider.verification_status === 'rejected' && provider.rejection_reason) {
+          <p class="mt-1 text-sm text-red-700 dark:text-red-300">Rejected: {{ provider.rejection_reason }}</p>
+          }
 
           <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
             <span class="font-medium">{{ provider.category.name }}</span>
@@ -85,6 +111,17 @@
         </div>
 
         @if (!edit && !editingServices()?.providerId) {
+        <button
+          type="button"
+          (click)="openReview(provider)"
+          [attr.aria-label]="'Review the documents of ' + provider.user.first_name + ' ' + provider.user.last_name"
+          class="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden"
+          [class]="provider.verification_status === 'pending'
+            ? 'bg-[#00387b] text-white hover:bg-[#002d63]'
+            : 'border border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5'"
+        >
+          Review
+        </button>
         <button
           type="button"
           (click)="startEditing(provider)"
@@ -182,10 +219,24 @@
   }
   } @else {
   <div class="px-4 py-14 text-center sm:px-6">
+    @switch (filter()) {
+    @case ('pending') {
+    <p class="text-sm font-medium text-gray-900 dark:text-white">No providers waiting for review</p>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Providers show up here once they submit their documents in the app.</p>
+    }
+    @case ('rejected') {
+    <p class="text-sm font-medium text-gray-900 dark:text-white">No rejected providers</p>
+    }
+    @case ('verified') {
+    <p class="text-sm font-medium text-gray-900 dark:text-white">No verified providers yet</p>
+    }
+    @default {
     <p class="text-sm font-medium text-gray-900 dark:text-white">No provider details yet</p>
     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
       Providers show up here once they add their category and location in the app.
     </p>
+    }
+    }
   </div>
   }
 
@@ -365,21 +416,9 @@
           <p class="mt-1 text-xs text-gray-400">Place data &copy; OpenStreetMap contributors</p>
         </div>
 
-        <!-- Verification Status -->
-        <div>
-          <label class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
-            Verification Status
-          </label>
-          <select
-            formControlName="verification_status"
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-          >
-            <option value="pending">Pending</option>
-            <option value="verified">Verified</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </div>
-
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          The provider starts as pending. Verify them with Review once they've uploaded their ID in the app.
+        </p>
       </div>
 
       <!-- Buttons (sticky footer) -->
@@ -468,6 +507,155 @@
           Cancel
         </button>
       </div>
+    </div>
+  </div>
+  }
+  <!-- Review documents -->
+  @if (reviewing(); as provider) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+    (click)="closeReview()"
+    (keydown.escape)="closeReview()"
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="review-heading"
+      class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+        <div>
+          <h2 id="review-heading" class="text-lg font-semibold text-gray-900 dark:text-white">
+            Review {{ provider.user.first_name }} {{ provider.user.last_name }}
+          </h2>
+          <p class="text-sm text-gray-500 dark:text-gray-400">
+            {{ provider.category.name }} &middot; {{ provider.user.phone_number ?? provider.user.email }}
+            &middot;
+            <span class="rounded-full px-2 py-0.5 text-xs font-medium" [class]="verification[provider.verification_status].style">
+              {{ verification[provider.verification_status].label }}
+            </span>
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="closeReview()"
+          id="review-close"
+          aria-label="Close"
+          class="grid h-8 w-8 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:hover:bg-white/5"
+        >✕</button>
+      </header>
+
+      <div class="flex-1 space-y-4 overflow-y-auto p-6">
+        @if (reviewError(); as message) {
+        <p role="alert" class="rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300">{{ message }}</p>
+        }
+        @if (provider.rejection_reason) {
+        <p class="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">
+          Last rejected: {{ provider.rejection_reason }}
+        </p>
+        }
+
+        @if (reviewDocuments(); as documents) {
+        @if (documents.length) {
+        <div class="grid gap-4 sm:grid-cols-2">
+          @for (document of documents; track document.id) {
+          <figure class="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+            <div class="grid aspect-[4/3] place-items-center bg-gray-50 dark:bg-white/3">
+              @if (document.failed) {
+              <p class="p-4 text-sm text-red-600 dark:text-red-300">The file could not be loaded.</p>
+              } @else if (!document.url) {
+              <div class="h-full w-full animate-pulse bg-gray-200 dark:bg-gray-800" aria-label="Loading file"></div>
+              } @else if (document.content_type.startsWith('image/')) {
+              <a [href]="document.url" target="_blank" rel="noopener" class="block h-full w-full">
+                <img [src]="document.url" [alt]="documentLabels[document.kind] + ' of ' + provider.user.first_name" class="h-full w-full object-contain" />
+              </a>
+              } @else {
+              <button
+                type="button"
+                (click)="openFile(document)"
+                class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-800 hover:bg-white dark:border-gray-600 dark:text-gray-200"
+              >Open PDF<span class="sr-only"> of the {{ documentLabels[document.kind] }}</span></button>
+              }
+            </div>
+            <figcaption class="flex items-center justify-between gap-2 border-t border-gray-200 px-3 py-2 text-sm dark:border-gray-700">
+              <span class="font-medium text-gray-900 dark:text-white">{{ documentLabels[document.kind] }}</span>
+              <span class="text-xs text-gray-500 dark:text-gray-400">{{ document.created_at | date: "d MMM y, HH:mm" }}</span>
+            </figcaption>
+          </figure>
+          }
+        </div>
+        } @else {
+        <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          This provider hasn't uploaded any documents yet.
+        </p>
+        }
+        @if (documents.length && !reviewHasId()) {
+        <p class="text-sm text-amber-700 dark:text-amber-300">No ID uploaded yet: they can't be approved without one.</p>
+        }
+        } @else {
+        <div class="grid gap-4 sm:grid-cols-2" aria-busy="true">
+          <div class="aspect-[4/3] animate-pulse rounded-xl bg-gray-200 dark:bg-gray-800"></div>
+          <div class="aspect-[4/3] animate-pulse rounded-xl bg-gray-200 dark:bg-gray-800"></div>
+        </div>
+        }
+
+        @if (rejecting()) {
+        <div>
+          <label for="reject-reason" class="block text-sm font-medium text-gray-900 dark:text-white">
+            Why are you rejecting them? <span class="text-red-600">*</span>
+          </label>
+          <p id="reject-reason-hint" class="text-xs text-gray-500 dark:text-gray-400">
+            We text this to the provider, so say what to fix. For example: "The ID photo is blurry. Take it again in good light."
+          </p>
+          <textarea
+            id="reject-reason"
+            [formControl]="reason"
+            rows="3"
+            [attr.maxlength]="reasonMax"
+            aria-describedby="reject-reason-hint"
+            [attr.aria-invalid]="reason.touched && reason.invalid"
+            class="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          ></textarea>
+          <div class="flex justify-between text-xs">
+            <span class="text-red-600 dark:text-red-300">
+              @if (reason.touched && reason.invalid) { Write at least 5 characters. }
+            </span>
+            <span class="text-gray-500">{{ reason.value.length }}/{{ reasonMax }}</span>
+          </div>
+        </div>
+        }
+      </div>
+
+      <footer class="flex flex-wrap gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-800 dark:bg-gray-800/50">
+        @if (rejecting()) {
+        <button
+          type="button"
+          (click)="reject()"
+          [disabled]="deciding()"
+          class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus-visible:ring-4 focus-visible:ring-red-600/30 focus-visible:outline-hidden disabled:opacity-60"
+        >{{ deciding() ? "Sending…" : "Reject and text them" }}</button>
+        <button
+          type="button"
+          (click)="rejecting.set(false)"
+          [disabled]="deciding()"
+          class="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+        >Back</button>
+        } @else {
+        <button
+          type="button"
+          (click)="approve()"
+          [disabled]="deciding() || !reviewHasId() || provider.verification_status === 'verified'"
+          class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:ring-4 focus-visible:ring-emerald-600/30 focus-visible:outline-hidden disabled:opacity-50"
+        >{{ deciding() ? "Approving…" : "Approve" }}</button>
+        <button
+          type="button"
+          (click)="reject()"
+          [disabled]="deciding()"
+          class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:ring-4 focus-visible:ring-red-600/20 focus-visible:outline-hidden dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
+        >Reject</button>
+        }
+      </footer>
     </div>
   </div>
   }

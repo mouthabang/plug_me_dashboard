@@ -1,7 +1,8 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit, computed, inject, signal } from "@angular/core";
+import { Component, OnDestroy, OnInit, computed, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { forkJoin } from "rxjs";
+import { forkJoin, of } from "rxjs";
+import { catchError } from "rxjs/operators";
 import { apiErrorMessage } from "../../services/api-error";
 import {
   Category,
@@ -9,6 +10,7 @@ import {
   OfferedService,
   Page,
   Provider,
+  ProviderDocument,
   User,
   VerificationStatus,
 } from "../../services/api.models";
@@ -45,19 +47,66 @@ const VERIFICATION: Record<VerificationStatus, { label: string; style: string }>
   },
 };
 
-/** Providers, and the category (and so the services) each works in. */
+/** Which providers the list shows. Pending first: they're waiting for a review. */
+export type ProviderFilter = VerificationStatus | "all";
+
+const FILTERS: { value: ProviderFilter; label: string }[] = [
+  { value: "pending", label: "Pending review" },
+  { value: "rejected", label: "Rejected" },
+  { value: "verified", label: "Verified" },
+  { value: "all", label: "All" },
+];
+
+const DOCUMENT_LABELS: Record<ProviderDocument["kind"], string> = {
+  id_document: "ID or passport",
+  trade_document: "Trade certificate",
+};
+
+/** A document under review, with its file once fetched. */
+export interface ReviewDocument extends ProviderDocument {
+  /** A blob URL of the file, fetched with the admin's token; null until loaded. */
+  url: string | null;
+  failed: boolean;
+}
+
+/** Reasons a rejection needs, as the API checks them. */
+export const REASON_MIN = 5;
+export const REASON_MAX = 500;
+
+/** Providers, the category (and so the services) each works in, and their verification. */
 @Component({
   selector: "app-providers",
   templateUrl: "./providers.html",
   imports: [CommonModule, ReactiveFormsModule],
   standalone: true,
 })
-export class Providers implements OnInit {
+export class Providers implements OnInit, OnDestroy {
   private readonly catalog = inject(CatalogApi);
   private readonly users = inject(UsersApi);
   private readonly toast = inject(ToastService);
 
   readonly result = signal<Page<Provider> | null>(null);
+  readonly filters = FILTERS;
+  readonly filter = signal<ProviderFilter>("pending");
+  /** Providers waiting for a review, for the badge. */
+  readonly pendingCount = signal<number | null>(null);
+
+  /** The provider being reviewed, their documents, and the decision being made. */
+  readonly reviewing = signal<Provider | null>(null);
+  readonly reviewDocuments = signal<ReviewDocument[] | null>(null);
+  readonly reviewError = signal<string | null>(null);
+  readonly rejecting = signal(false);
+  readonly deciding = signal(false);
+  readonly reason = new FormControl("", {
+    nonNullable: true,
+    validators: [Validators.required, Validators.minLength(REASON_MIN), Validators.maxLength(REASON_MAX)],
+  });
+  readonly reasonMax = REASON_MAX;
+  private returnFocus: HTMLElement | null = null;
+  readonly documentLabels = DOCUMENT_LABELS;
+  readonly reviewHasId = computed(
+    () => this.reviewDocuments()?.some((d) => d.kind === "id_document") ?? false,
+  );
   readonly error = signal<string | null>(null);
   readonly page = signal(1);
   readonly categories = signal<Category[] | null>(null);
@@ -109,9 +158,6 @@ export class Providers implements OnInit {
       nonNullable: true,
       validators: Validators.required,
     }),
-    verification_status: new FormControl<VerificationStatus | "">("pending", {
-      nonNullable: true,
-    }),
   });
 
   readonly verification = VERIFICATION;
@@ -127,9 +173,10 @@ export class Providers implements OnInit {
     return map;
   });
 
+  /** Only meaningful on the unfiltered list, which counts every record. */
   readonly withoutDetails = computed(() => {
     const accounts = this.accounts();
-    const records = this.result()?.meta.total;
+    const records = this.filter() === "all" ? this.result()?.meta.total : undefined;
     return accounts === null || records === undefined ? 0 : Math.max(0, accounts - records);
   });
 
@@ -146,12 +193,32 @@ export class Providers implements OnInit {
       error: () => this.accounts.set(null),
     });
     this.load(1);
+    this.countPending();
+  }
+
+  ngOnDestroy(): void {
+    this.revokeFiles();
+  }
+
+  setFilter(filter: ProviderFilter): void {
+    if (filter === this.filter()) return;
+    this.filter.set(filter);
+    this.result.set(null);
+    this.load(1);
+  }
+
+  private countPending(): void {
+    this.catalog.providers(1, 1, "pending").subscribe({
+      next: (page) => this.pendingCount.set(page.meta.total),
+      error: () => this.pendingCount.set(null),
+    });
   }
 
   load(page: number): void {
     this.error.set(null);
     this.editing.set(null);
-    this.catalog.providers(page, PAGE_SIZE).subscribe({
+    const filter = this.filter();
+    this.catalog.providers(page, PAGE_SIZE, filter === "all" ? undefined : filter).subscribe({
       next: (result) => {
         this.result.set(result);
         this.page.set(page);
@@ -232,7 +299,6 @@ export class Providers implements OnInit {
       experience_years: 0,
       home_lat: -29.61,
       home_lng: 28.26,
-      verification_status: "pending",
     });
     this.loadUsersWithoutProviders();
     this.creating.set(true);
@@ -374,7 +440,6 @@ export class Providers implements OnInit {
       home_lat: value.home_lat,
       home_lng: value.home_lng,
       service_ids: Array.from(this.selectedServices()),
-      verification_status: (value.verification_status as VerificationStatus) || undefined,
     };
 
     this.catalog.createProvider(dto).subscribe({
@@ -391,5 +456,107 @@ export class Providers implements OnInit {
         this.creatingError.set(apiErrorMessage(error));
       },
     });
+  }
+
+  /** Opens the review of a provider, and fetches their documents' files. */
+  openReview(provider: Provider): void {
+    this.revokeFiles();
+    this.reviewing.set(provider);
+    this.reviewDocuments.set(null);
+    this.reviewError.set(null);
+    this.rejecting.set(false);
+    this.reason.reset("");
+    this.returnFocus = document.activeElement as HTMLElement | null;
+    // Into the dialog once it's drawn, for keyboard and screen reader users.
+    setTimeout(() => document.getElementById("review-close")?.focus());
+
+    this.catalog.providerDocuments(provider.id).subscribe({
+      next: (documents) => {
+        this.reviewDocuments.set(documents.map((d) => ({ ...d, url: null, failed: false })));
+        for (const document of documents) this.fetchFile(provider.id, document.id);
+      },
+      error: (error: unknown) => {
+        this.reviewDocuments.set([]);
+        this.reviewError.set(apiErrorMessage(error));
+      },
+    });
+  }
+
+  private fetchFile(providerId: string, documentId: string): void {
+    this.catalog
+      .providerDocumentFile(providerId, documentId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((blob) => {
+        // The review may have been closed or moved on meanwhile.
+        if (this.reviewing()?.id !== providerId) return;
+        const url = blob ? URL.createObjectURL(blob) : null;
+        this.reviewDocuments.update(
+          (documents) =>
+            documents?.map((d) => (d.id === documentId ? { ...d, url, failed: !blob } : d)) ?? null,
+        );
+      });
+  }
+
+  /** PDFs open in a new tab; the blob URL works there as it's the same origin. */
+  openFile(document: ReviewDocument): void {
+    if (document.url) window.open(document.url, "_blank", "noopener");
+  }
+
+  closeReview(): void {
+    if (this.deciding()) return;
+    this.revokeFiles();
+    this.reviewing.set(null);
+    this.reviewDocuments.set(null);
+    this.returnFocus?.focus();
+    this.returnFocus = null;
+  }
+
+  approve(): void {
+    this.decide({ status: "verified" });
+  }
+
+  reject(): void {
+    if (!this.rejecting()) {
+      this.rejecting.set(true);
+      return;
+    }
+    this.reason.setValue(this.reason.value.trim());
+    if (this.reason.invalid) {
+      this.reason.markAsTouched();
+      return;
+    }
+    this.decide({ status: "rejected", reason: this.reason.value });
+  }
+
+  private decide(decision: { status: "verified" } | { status: "rejected"; reason: string }): void {
+    const provider = this.reviewing();
+    if (!provider || this.deciding()) return;
+
+    this.deciding.set(true);
+    this.reviewError.set(null);
+    this.catalog.decideVerification(provider.id, decision).subscribe({
+      next: (updated) => {
+        this.deciding.set(false);
+        const name = `${updated.user.first_name} ${updated.user.last_name}`;
+        this.toast.success(
+          decision.status === "verified"
+            ? `${name} is verified. We've texted them.`
+            : `${name}'s documents were rejected. We've texted them the reason.`,
+        );
+        this.closeReview();
+        this.load(this.page());
+        this.countPending();
+      },
+      error: (error: unknown) => {
+        this.deciding.set(false);
+        this.reviewError.set(apiErrorMessage(error));
+      },
+    });
+  }
+
+  private revokeFiles(): void {
+    for (const document of this.reviewDocuments() ?? []) {
+      if (document.url) URL.revokeObjectURL(document.url);
+    }
   }
 }

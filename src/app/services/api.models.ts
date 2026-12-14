@@ -68,3 +68,63 @@ export interface AuditLog {
   details: Record<string, unknown> | null;
   created_at: string;
 }
+
+export interface Category {
+  id: string;
+  name: string;
+  /** False: hidden from clients and providers, with all its services. */
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A job a category offers, at one price for every provider in it. */
+export interface OfferedService {
+  id: string;
+  category_id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  /** False: hidden from clients and providers. */
+  is_active: boolean;
+}
+
+export interface ServiceInput {
+  category_id: string;
+  name: string;
+  description: string | null;
+  price: number;
+}
+
+export type VerificationStatus = "pending" | "verified" | "rejected";
+
+/** Provider registration payload. */
+export interface CreateProviderDto {
+  user_id: string;
+  category_id: string;
+  experience_years: number;
+  home_lat: number;
+  home_lng: number;
+  service_ids: string[];
+  verification_status?: VerificationStatus;
+}
+
+/** A provider's details, with who they are and their category. */
+export interface Provider {
+  id: string;
+  user_id: string;
+  category_id: string;
+  experience_years: number;
+  verification_status: VerificationStatus;
+  is_available: boolean;
+  created_at: string;
+  user: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    email: string | null;
+    phone_number: string | null;
+    profile_picture: string | null;
+  };
+  category: { id: string; name: string };
+}

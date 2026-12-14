@@ -15,7 +15,7 @@
       </p>
     </div>
 
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       <input
         type="search"
         aria-label="Search by admin name or email"
@@ -49,21 +49,23 @@
       <label class="flex items-center gap-2 text-xs text-gray-500">
         From
         <input
-          type="date"
+          type="datetime-local"
+          step="60"
           [value]="from()"
           [max]="to() || null"
           (change)="onFilter('from', $event)"
-          class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90"
+          class="h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90 dark:scheme-dark"
         />
       </label>
       <label class="flex items-center gap-2 text-xs text-gray-500">
         To
         <input
-          type="date"
+          type="datetime-local"
+          step="60"
           [value]="to()"
           [min]="from() || null"
           (change)="onFilter('to', $event)"
-          class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90"
+          class="h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90 dark:scheme-dark"
         />
       </label>
     </div>

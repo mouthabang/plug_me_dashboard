@@ -41,6 +41,18 @@ export const routes: Routes = [
         title: "Customers",
       },
       {
+        path: "providers",
+        loadComponent: () =>
+          import("./components/providers/providers").then((m) => m.Providers),
+        title: "Providers",
+      },
+      {
+        path: "categories",
+        loadComponent: () =>
+          import("./components/categories/categories").then((m) => m.Categories),
+        title: "Categories & Services",
+      },
+      {
         path: "roles",
         loadComponent: () =>
           import("./components/roles/roles").then((m) => m.Roles),

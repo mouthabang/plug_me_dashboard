@@ -1,0 +1,476 @@
+<section
+  aria-labelledby="providers-heading"
+  class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
+  [attr.aria-busy]="result() === null"
+>
+  <header class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-4 sm:px-6 dark:border-gray-800">
+    <div>
+      <h1 id="providers-heading" class="text-base font-semibold text-gray-800 md:text-lg dark:text-white/90">
+        Providers
+        @if (result(); as page) {
+        <span class="text-xs font-normal text-gray-500 md:text-sm">({{ page.meta.total }})</span>
+        }
+      </h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Each provider offers the services of their category, at the category's prices.
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="openCreate()"
+      [disabled]="creating()"
+      class="shrink-0 rounded-lg bg-[#00387b] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#002d63] focus-visible:ring-4 focus-visible:ring-[#00387b]/30 focus-visible:outline-hidden disabled:opacity-60"
+    >
+      + Add Provider
+    </button>
+  </header>
+
+  @if (error(); as message) {
+  <p role="alert" class="px-4 py-6 text-sm text-red-600 sm:px-6 dark:text-red-300">{{ message }}</p>
+  } @else if (result(); as page) {
+  @if (page.data.length) {
+  <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+    @for (provider of page.data; track provider.id) {
+    @let offered = servicesOf(provider.category_id);
+    @let edit = editing()?.id === provider.id ? editing() : null;
+    <li class="px-4 py-4 sm:px-6">
+      <div class="flex items-start gap-4">
+        <span
+          class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f47230] text-sm font-semibold text-white dark:bg-[#e76624]"
+          aria-hidden="true"
+        >{{ initials(provider) }}</span>
+
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
+              {{ provider.user.first_name }} {{ provider.user.last_name }}
+            </p>
+            <span
+              class="rounded-full px-2 py-0.5 text-xs font-medium"
+              [class]="verification[provider.verification_status].style"
+            >{{ verification[provider.verification_status].label }}</span>
+            <span class="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+              <span
+                class="h-1.5 w-1.5 rounded-full"
+                [class]="provider.is_available ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'"
+                aria-hidden="true"
+              ></span>
+              {{ provider.is_available ? "Available" : "Not available" }}
+            </span>
+          </div>
+          <p class="truncate text-sm text-gray-500 dark:text-gray-400">
+            {{ provider.user.email ?? provider.user.phone_number }}
+            &middot; {{ provider.experience_years }} {{ provider.experience_years === 1 ? "year's" : "years'" }} experience
+          </p>
+
+          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+            <span class="font-medium">{{ provider.category.name }}</span>
+            @if (isDisabled(provider.category_id)) {
+            <span class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-400">Category disabled</span>
+            }
+            @if (services() === null) {
+            <!-- Services still loading: say nothing rather than "none". -->
+            } @else if (offered.length) {
+            <span class="text-gray-400 dark:text-gray-500"> &middot; </span>
+            @for (service of offered.slice(0, servicesShown); track service.id; let last = $last) {
+            <span>{{ service.name }}</span>@if (!last) {<span>, </span>}
+            }
+            @if (offered.length > servicesShown) {
+            <span class="text-gray-500 dark:text-gray-400"> +{{ offered.length - servicesShown }} more</span>
+            }
+            } @else {
+            <span class="text-gray-500 dark:text-gray-400"> &middot; no services yet</span>
+            }
+          </p>
+        </div>
+
+        @if (!edit && !editingServices()?.providerId) {
+        <button
+          type="button"
+          (click)="startEditing(provider)"
+          [attr.aria-label]="'Change the category of ' + provider.user.first_name + ' ' + provider.user.last_name"
+          class="shrink-0 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          (click)="openEditServices(provider)"
+          [attr.aria-label]="'Edit services for ' + provider.user.first_name + ' ' + provider.user.last_name"
+          class="shrink-0 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+        >
+          Services
+        </button>
+        }
+      </div>
+
+      @if (edit) {
+      @let preview = servicesOf(edit.categoryId);
+      <div class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:ml-14 dark:border-gray-700 dark:bg-white/3">
+        <label [for]="'category-' + provider.id" class="block text-sm font-medium text-gray-900 dark:text-white">
+          Category
+        </label>
+        <select
+          [id]="'category-' + provider.id"
+          (change)="pick($any($event.target).value)"
+          [disabled]="saving()"
+          class="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden sm:max-w-xs dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+        >
+          @for (category of choicesFor(provider); track category.id) {
+          <option [value]="category.id" [selected]="category.id === edit.categoryId">
+            {{ category.name }}{{ category.is_active ? "" : " (disabled)" }}
+          </option>
+          }
+        </select>
+
+        <p class="mt-4 text-sm font-medium text-gray-900 dark:text-white">Services they'll offer</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          Services come from the category. Change them on the Categories page.
+        </p>
+        @if (preview.length) {
+        <ul class="mt-2 flex flex-wrap gap-1.5">
+          @for (service of preview; track service.id) {
+          <li class="rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+            {{ service.name }}
+          </li>
+          }
+        </ul>
+        } @else {
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">This category has no services yet.</p>
+        }
+
+        <div class="mt-4 flex gap-2">
+          <button
+            type="button"
+            (click)="save(provider)"
+            [disabled]="saving()"
+            class="rounded-lg bg-[#00387b] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#002d63] focus-visible:ring-4 focus-visible:ring-[#00387b]/30 focus-visible:outline-hidden disabled:opacity-60"
+          >
+            {{ saving() ? "Saving…" : "Save" }}
+          </button>
+          <button
+            type="button"
+            (click)="editing.set(null)"
+            [disabled]="saving()"
+            class="rounded-lg px-3.5 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:text-gray-300 dark:hover:bg-white/5"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+      }
+    </li>
+    }
+  </ul>
+
+  @if (page.meta.last_page > 1) {
+  <nav aria-label="Provider pages" class="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-sm sm:px-6 dark:border-gray-800">
+    <button
+      type="button"
+      (click)="load(page.meta.page - 1)"
+      [disabled]="page.meta.page <= 1"
+      class="rounded-lg px-3 py-1.5 font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/5"
+    >&larr; Previous</button>
+    <span class="text-gray-500 dark:text-gray-400">Page {{ page.meta.page }} of {{ page.meta.last_page }}</span>
+    <button
+      type="button"
+      (click)="load(page.meta.page + 1)"
+      [disabled]="page.meta.page >= page.meta.last_page"
+      class="rounded-lg px-3 py-1.5 font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/5"
+    >Next &rarr;</button>
+  </nav>
+  }
+  } @else {
+  <div class="px-4 py-14 text-center sm:px-6">
+    <p class="text-sm font-medium text-gray-900 dark:text-white">No provider details yet</p>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      Providers show up here once they add their category and location in the app.
+    </p>
+  </div>
+  }
+
+  @if (withoutDetails(); as missing) {
+  <p class="border-t border-gray-100 px-4 py-3 text-sm text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
+    {{ missing }} provider {{ missing === 1 ? "account hasn't" : "accounts haven't" }} added their details yet.
+  </p>
+  }
+  } @else {
+  <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+    @for (item of [1, 2, 3]; track $index) {
+    <li class="flex animate-pulse items-center gap-4 px-4 py-4 sm:px-6">
+      <div class="h-10 w-10 rounded-full bg-gray-200 dark:bg-gray-800"></div>
+      <div class="flex-1 space-y-2">
+        <div class="h-3.5 w-40 rounded bg-gray-200 dark:bg-gray-800"></div>
+        <div class="h-3 w-56 rounded bg-gray-100 dark:bg-gray-800/60"></div>
+      </div>
+    </li>
+    }
+  </ul>
+  }
+
+  <!-- Create Provider Modal -->
+  @if (creating()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <form [formGroup]="createForm" (ngSubmit)="createProvider()" class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl dark:bg-gray-900 novalidate">
+      <header class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Create Provider</h2>
+      </header>
+
+      <div class="flex-1 overflow-y-auto space-y-6 p-6">
+        @if (creatingError(); as message) {
+        <div class="rounded-lg bg-red-50 p-4 dark:bg-red-500/10">
+          <p class="text-sm font-medium text-red-700 dark:text-red-300">{{ message }}</p>
+        </div>
+        }
+
+        <!-- User Selection -->
+        <div>
+          <label class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
+            Provider User <span class="text-red-600">*</span>
+          </label>
+          @if (availableUsers() === null) {
+          <p class="text-sm text-gray-500">Loading users...</p>
+          } @else if (availableUsers()!.length) {
+          <select
+            formControlName="user_id"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          >
+            <option value="" disabled>Select a provider user</option>
+            @for (user of availableUsers()!; track user.id) {
+            <option [value]="user.id">{{ user.first_name }} {{ user.last_name }} ({{ user.email || user.phone_number }})</option>
+            }
+          </select>
+          } @else {
+          <p class="text-sm text-gray-600 dark:text-gray-400">No provider account is waiting for details. Register a provider account first.</p>
+          }
+        </div>
+
+        <!-- Category Selection -->
+        <div>
+          <label class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
+            Service Category <span class="text-red-600">*</span>
+          </label>
+          <select
+            formControlName="category_id"
+            (change)="onCreateCategoryChange($any($event.target).value)"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          >
+            <option value="" disabled>Select a category</option>
+            @for (cat of categories(); track cat.id) {
+            <option [value]="cat.id" [disabled]="!cat.is_active">{{ cat.name }}{{ cat.is_active ? "" : " (disabled)" }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Services Display -->
+        @if (selectedUserCategory() && categories(); as cats) {
+        @let cat = cats.find((c) => c.id === selectedUserCategory());
+        @if (cat) {
+        <div class="rounded-lg bg-blue-50 p-4 dark:bg-blue-500/10">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-sm font-medium text-gray-900 dark:text-white">Services they'll offer <span class="text-red-600">*</span></p>
+            <span class="text-xs text-gray-500">({{ selectedServices().size }} selected)</span>
+          </div>
+          @let preview = services() ? services()!.filter((s) => s.category_id === selectedUserCategory() && s.is_active) : [];
+          @if (preview.length) {
+          <div class="max-h-48 overflow-y-auto space-y-2">
+            @for (service of preview; track service.id) {
+            <label class="flex items-start p-2 bg-white rounded-lg cursor-pointer hover:bg-blue-50 dark:bg-gray-800 dark:hover:bg-gray-700 transition has-[:checked]:bg-blue-100 dark:has-[:checked]:bg-blue-900/30">
+              <input
+                type="checkbox"
+                [checked]="isCreateServiceSelected(service.id)"
+                (change)="toggleCreateService(service.id)"
+                class="w-4 h-4 mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <div class="ml-2 flex-1">
+                <p class="font-medium text-sm text-gray-900 dark:text-white">{{ service.name }}</p>
+                @if (service.description) {
+                <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{{ service.description }}</p>
+                }
+                <p class="text-xs font-semibold text-blue-700 dark:text-blue-300 mt-1">M{{ (service.price / 100).toFixed(2) }}</p>
+              </div>
+            </label>
+            }
+          </div>
+          } @else {
+          <p class="text-sm text-gray-600 dark:text-gray-400">No services in this category yet.</p>
+          }
+        </div>
+        }
+        }
+
+        <!-- Experience Years -->
+        <div>
+          <label class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
+            Years of Experience <span class="text-red-600">*</span>
+          </label>
+          <input
+            type="number"
+            formControlName="experience_years"
+            min="0"
+            max="80"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          />
+        </div>
+
+        <!-- Location/Address -->
+        <div>
+          <label class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
+            Home Location <span class="text-red-600">*</span>
+          </label>
+          <div
+            class="flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-2 focus-within:border-[#00387b] focus-within:ring-4 focus-within:ring-[#00387b]/20 dark:border-gray-700 dark:bg-gray-800"
+          >
+            @if (selectedCreateLocation(); as location) {
+            <span class="my-1 inline-flex min-w-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white py-1 pl-3 pr-1 text-sm text-gray-900 shadow-sm">
+              <span class="truncate">{{ location.displayName }}</span>
+              <button
+                type="button"
+                (click)="clearCreateLocation(); locationInput.focus()"
+                aria-label="Remove home location"
+                class="grid h-5 w-5 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+              >✕</button>
+            </span>
+            }
+            <input
+              #locationInput
+              type="text"
+              aria-label="Home location"
+              autocomplete="off"
+              [value]="createLocationQuery()"
+              [readOnly]="!!selectedCreateLocation()"
+              (input)="onCreateLocationInput($any($event.target).value)"
+              (keydown.backspace)="selectedCreateLocation() && clearCreateLocation()"
+              (keydown.delete)="selectedCreateLocation() && clearCreateLocation()"
+              (keydown.enter)="$event.preventDefault()"
+              [placeholder]="selectedCreateLocation() ? '' : 'Search by area, village or landmark'"
+              class="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-gray-900 outline-hidden dark:text-white"
+            />
+          </div>
+          @if (filteredCreateLocations().length > 0 && createLocationQuery().length >= 2) {
+            <div class="mt-2 max-h-48 overflow-y-auto border border-gray-200 rounded-lg bg-white dark:border-gray-700 dark:bg-gray-800">
+              @for (loc of filteredCreateLocations(); track loc.id) {
+                <button
+                  type="button"
+                  (click)="selectCreateLocation(loc); locationInput.focus()"
+                  class="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700 last:border-b-0"
+                >
+                  <p class="text-sm font-medium text-gray-900 dark:text-white">{{ loc.displayName }}</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ loc.type }}
+                  </p>
+                </button>
+              }
+            </div>
+          }
+          <p class="mt-1 text-xs text-gray-400">Place data &copy; OpenStreetMap contributors</p>
+        </div>
+
+        <!-- Verification Status -->
+        <div>
+          <label class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
+            Verification Status
+          </label>
+          <select
+            formControlName="verification_status"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          >
+            <option value="pending">Pending</option>
+            <option value="verified">Verified</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Buttons (sticky footer) -->
+      <div class="border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-800 dark:bg-gray-800/50 flex gap-3">
+        <button
+          type="submit"
+          [disabled]="creatingSaving() || createForm.invalid || !availableUsers()?.length || selectedServices().size === 0 || !selectedCreateLocation()"
+          class="flex-1 rounded-lg bg-[#00387b] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#002d63] focus-visible:ring-4 focus-visible:ring-[#00387b]/30 focus-visible:outline-hidden disabled:opacity-60"
+        >
+          {{ creatingSaving() ? "Creating…" : "Create Provider" }}
+        </button>
+        <button
+          type="button"
+          (click)="cancelCreate()"
+          [disabled]="creatingSaving()"
+          class="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:text-gray-300 dark:hover:bg-white/5"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+  }
+
+  <!-- Edit Services Modal -->
+  @if (editingServices(); as edit) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
+      <header class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Edit Services</h2>
+      </header>
+
+      <div class="flex-1 overflow-y-auto space-y-6 p-6">
+        @if (editingServicesError(); as message) {
+        <div class="rounded-lg bg-red-50 p-4 dark:bg-red-500/10">
+          <p class="text-sm font-medium text-red-700 dark:text-red-300">{{ message }}</p>
+        </div>
+        }
+
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <p class="text-sm font-medium text-gray-900 dark:text-white">Select Services <span class="text-red-600">*</span></p>
+            <span class="text-xs text-gray-500">({{ currentProviderServices().size }} selected)</span>
+          </div>
+          @let categoryServices = services() ? services()!.filter((s) => s.is_active) : [];
+          @if (categoryServices.length) {
+          <div class="max-h-64 overflow-y-auto space-y-2">
+            @for (service of categoryServices; track service.id) {
+            <label class="flex items-start p-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition has-[:checked]:bg-blue-100 dark:has-[:checked]:bg-blue-900/30">
+              <input
+                type="checkbox"
+                [checked]="isEditServiceSelected(service.id)"
+                (change)="toggleEditService(service.id)"
+                class="w-4 h-4 mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <div class="ml-2 flex-1">
+                <p class="font-medium text-sm text-gray-900 dark:text-white">{{ service.name }}</p>
+                @if (service.description) {
+                <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{{ service.description }}</p>
+                }
+                <p class="text-xs font-semibold text-blue-700 dark:text-blue-300 mt-1">M{{ (service.price / 100).toFixed(2) }}</p>
+              </div>
+            </label>
+            }
+          </div>
+          } @else {
+          <p class="text-sm text-gray-600 dark:text-gray-400">No services available.</p>
+          }
+        </div>
+      </div>
+
+      <div class="border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-800 dark:bg-gray-800/50 flex gap-3">
+        <button
+          type="button"
+          (click)="saveEditServices()"
+          [disabled]="editingServicesSaving() || currentProviderServices().size === 0"
+          class="flex-1 rounded-lg bg-[#00387b] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#002d63] focus-visible:ring-4 focus-visible:ring-[#00387b]/30 focus-visible:outline-hidden disabled:opacity-60"
+        >
+          {{ editingServicesSaving() ? "Saving…" : "Save Services" }}
+        </button>
+        <button
+          type="button"
+          (click)="cancelEditServices()"
+          [disabled]="editingServicesSaving()"
+          class="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:text-gray-300 dark:hover:bg-white/5"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+</section>

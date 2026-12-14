@@ -1,0 +1,290 @@
+@if (error(); as message) {
+<p role="alert" class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+  {{ message }}
+</p>
+} @else if (categories(); as items) {
+<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[20rem_1fr]">
+  <!-- Categories -->
+  <section
+    aria-labelledby="categories-heading"
+    class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
+  >
+    <header class="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-4 dark:border-gray-800">
+      <h1 id="categories-heading" class="text-base font-semibold text-gray-800 md:text-lg dark:text-white/90">
+        Categories <span class="text-xs font-normal text-gray-500 md:text-sm">({{ items.length }})</span>
+      </h1>
+      <button
+        type="button"
+        (click)="openCategoryForm(null)"
+        class="rounded-lg bg-[#00387b] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#002d63] focus-visible:ring-4 focus-visible:ring-[#00387b]/30 focus-visible:outline-hidden"
+      >
+        Add category
+      </button>
+    </header>
+
+    @if (categoryForm(); as form) {
+    @if (form.id === null) {
+    <form novalidate (submit)="saveCategory($event)" class="border-b border-gray-100 bg-gray-50 p-4 dark:border-gray-800 dark:bg-white/3">
+      <label for="new-category" class="block text-sm font-medium text-gray-900 dark:text-white">New category</label>
+      <input
+        id="new-category"
+        [value]="form.name"
+        (input)="categoryForm.set({ id: null, name: $any($event.target).value })"
+        maxlength="100"
+        placeholder="e.g. Carpentry"
+        autocomplete="off"
+        class="mt-1.5 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+      />
+      @if (formError(); as message) {
+      <p role="alert" class="mt-2 text-sm text-red-600 dark:text-red-300">{{ message }}</p>
+      }
+      <div class="mt-3 flex gap-2">
+        <button type="submit" [disabled]="busy()" class="rounded-lg bg-[#00387b] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#002d63] disabled:opacity-60">
+          {{ busy() ? "Adding…" : "Add" }}
+        </button>
+        <button type="button" (click)="cancelForms()" class="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5">Cancel</button>
+      </div>
+    </form>
+    }
+    }
+
+    @if (items.length) {
+    <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+      @for (category of items; track category.id) {
+      @let count = countOf(category.id);
+      <li>
+        <button
+          type="button"
+          (click)="select(category.id)"
+          [attr.aria-current]="category.id === selectedId() ? 'true' : null"
+          class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-hidden dark:hover:bg-white/3 dark:focus-visible:bg-white/3"
+          [class]="category.id === selectedId() ? 'bg-[#00387b]/5 shadow-[inset_3px_0_0_#00387b] dark:bg-white/5' : ''"
+        >
+          <span class="min-w-0">
+            <span
+              class="block truncate text-sm font-medium"
+              [class]="category.is_active ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'"
+            >{{ category.name }}</span>
+            <span class="block text-xs text-gray-500 dark:text-gray-400">
+              {{ count.all }} {{ count.all === 1 ? "service" : "services" }}
+              @if (count.active < count.all) { &middot; {{ count.all - count.active }} disabled }
+            </span>
+          </span>
+          @if (!category.is_active) {
+          <span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-400">Disabled</span>
+          }
+        </button>
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">No categories yet. Add the first one.</p>
+    }
+  </section>
+
+  <!-- Services of the selected category -->
+  @if (selected(); as category) {
+  <section
+    aria-labelledby="services-heading"
+    class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
+  >
+    <header class="border-b border-gray-100 px-4 py-4 sm:px-6 dark:border-gray-800">
+      @if (categoryForm()?.id === category.id) {
+      <form novalidate (submit)="saveCategory($event)" class="flex flex-wrap items-end gap-2">
+        <div class="min-w-0 flex-1">
+          <label for="rename-category" class="block text-sm font-medium text-gray-900 dark:text-white">Category name</label>
+          <input
+            id="rename-category"
+            [value]="categoryForm()!.name"
+            (input)="categoryForm.set({ id: category.id, name: $any($event.target).value })"
+            maxlength="100"
+            autocomplete="off"
+            class="mt-1.5 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden sm:max-w-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          />
+        </div>
+        <button type="submit" [disabled]="busy()" class="h-10 rounded-lg bg-[#00387b] px-3.5 text-sm font-semibold text-white hover:bg-[#002d63] disabled:opacity-60">
+          {{ busy() ? "Saving…" : "Save" }}
+        </button>
+        <button type="button" (click)="cancelForms()" class="h-10 rounded-lg px-3.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5">Cancel</button>
+        @if (formError(); as message) {
+        <p role="alert" class="w-full text-sm text-red-600 dark:text-red-300">{{ message }}</p>
+        }
+      </form>
+      } @else {
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="services-heading" class="flex items-center gap-2 text-base font-semibold text-gray-900 md:text-lg dark:text-white">
+            {{ category.name }}
+            @if (!category.is_active) {
+            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-400">Disabled</span>
+            }
+          </h2>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Every provider in this category offers these services, at these prices.</p>
+        </div>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="openCategoryForm(category)"
+            class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+          >Rename</button>
+          <button
+            type="button"
+            (click)="toggleCategory(category)"
+            [disabled]="busy()"
+            class="rounded-lg border px-3 py-1.5 text-sm font-medium focus-visible:ring-4 focus-visible:outline-hidden disabled:opacity-60"
+            [class]="category.is_active
+              ? 'border-red-200 text-red-700 hover:bg-red-50 focus-visible:ring-red-500/20 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10'
+              : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-500/20 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10'"
+          >{{ category.is_active ? "Disable" : "Enable" }}</button>
+        </div>
+      </div>
+      }
+    </header>
+
+    @if (!category.is_active) {
+    <p class="border-b border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800 sm:px-6 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+      Disabled: clients and providers don't see this category or any of its services, and no new provider can join it.
+      Providers already in it keep it.
+    </p>
+    }
+
+    <div class="flex items-center justify-between gap-2 px-4 pt-4 sm:px-6">
+      <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+        Services <span class="font-normal text-gray-500">({{ selectedServices().length }})</span>
+      </h3>
+      <button
+        type="button"
+        (click)="openServiceForm(null)"
+        class="rounded-lg bg-[#00387b] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#002d63] focus-visible:ring-4 focus-visible:ring-[#00387b]/30 focus-visible:outline-hidden"
+      >Add service</button>
+    </div>
+
+    @if (serviceForm(); as form) {
+    @if (form.id === null) {
+    <div class="px-4 pt-3 sm:px-6">
+      <ng-container *ngTemplateOutlet="serviceFormTpl; context: { $implicit: form, heading: 'New service in ' + category.name }" />
+    </div>
+    }
+    }
+
+    @if (selectedServices().length) {
+    <ul class="mt-2 divide-y divide-gray-100 dark:divide-gray-800">
+      @for (service of selectedServices(); track service.id) {
+      <li class="px-4 py-3 sm:px-6">
+        @if (serviceForm()?.id === service.id) {
+        <ng-container *ngTemplateOutlet="serviceFormTpl; context: { $implicit: serviceForm()!, heading: 'Edit ' + service.name }" />
+        } @else {
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 text-sm font-medium" [class]="service.is_active ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'">
+              <span class="truncate">{{ service.name }}</span>
+              @if (!service.is_active) {
+              <span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-400">Disabled</span>
+              }
+            </p>
+            @if (service.description) {
+            <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ service.description }}</p>
+            }
+          </div>
+          <span class="w-20 text-right text-sm font-semibold tabular-nums" [class]="service.is_active ? 'text-gray-900 dark:text-white' : 'text-gray-400 line-through dark:text-gray-500'">
+            {{ price(service.price) }}
+          </span>
+          <div class="flex gap-1.5">
+            <button
+              type="button"
+              (click)="openServiceForm(service)"
+              [attr.aria-label]="'Edit ' + service.name"
+              class="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+            >Edit</button>
+            <button
+              type="button"
+              (click)="toggleService(service)"
+              [disabled]="busy()"
+              [attr.aria-label]="(service.is_active ? 'Disable ' : 'Enable ') + service.name"
+              class="w-17 rounded-lg border px-2.5 py-1 text-xs font-medium focus-visible:ring-4 focus-visible:outline-hidden disabled:opacity-60"
+              [class]="service.is_active
+                ? 'border-red-200 text-red-700 hover:bg-red-50 focus-visible:ring-red-500/20 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10'
+                : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-500/20 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10'"
+            >{{ service.is_active ? "Disable" : "Enable" }}</button>
+          </div>
+        </div>
+        }
+      </li>
+      }
+    </ul>
+    } @else if (!serviceForm()) {
+    <p class="px-4 py-10 text-center text-sm text-gray-500 sm:px-6 dark:text-gray-400">No services in this category yet.</p>
+    }
+    <div class="h-3"></div>
+  </section>
+  }
+</div>
+
+<ng-template #serviceFormTpl let-form let-heading="heading">
+  <form novalidate (submit)="saveService($event)" class="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-white/3">
+    <p class="mb-3 text-sm font-semibold text-gray-900 dark:text-white">{{ heading }}</p>
+    <div class="grid gap-3 sm:grid-cols-[1fr_9rem]">
+      <div>
+        <label for="service-name" class="block text-xs font-medium text-gray-700 dark:text-gray-300">Name</label>
+        <input
+          id="service-name"
+          [value]="form.name"
+          (input)="updateServiceForm({ name: $any($event.target).value })"
+          maxlength="100"
+          autocomplete="off"
+          class="mt-1 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+        />
+      </div>
+      <div>
+        <label for="service-price" class="block text-xs font-medium text-gray-700 dark:text-gray-300">Price (maloti)</label>
+        <div class="relative mt-1">
+          <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-gray-500" aria-hidden="true">M</span>
+          <input
+            id="service-price"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.01"
+            [value]="form.price"
+            (input)="updateServiceForm({ price: $any($event.target).value })"
+            class="h-10 w-full rounded-lg border border-gray-300 bg-white pr-3 pl-7 text-sm text-gray-900 tabular-nums focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          />
+        </div>
+      </div>
+      <div class="sm:col-span-2">
+        <label for="service-description" class="block text-xs font-medium text-gray-700 dark:text-gray-300">
+          Description <span class="font-normal text-gray-500">(optional)</span>
+        </label>
+        <input
+          id="service-description"
+          [value]="form.description"
+          (input)="updateServiceForm({ description: $any($event.target).value })"
+          maxlength="1000"
+          autocomplete="off"
+          placeholder="e.g. Taps, pipes and toilets"
+          class="mt-1 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+        />
+      </div>
+    </div>
+    @if (formError(); as message) {
+    <p role="alert" class="mt-2 text-sm text-red-600 dark:text-red-300">{{ message }}</p>
+    }
+    <div class="mt-3 flex gap-2">
+      <button type="submit" [disabled]="busy()" class="rounded-lg bg-[#00387b] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#002d63] disabled:opacity-60">
+        {{ busy() ? "Saving…" : form.id ? "Save" : "Add service" }}
+      </button>
+      <button type="button" (click)="cancelForms()" class="rounded-lg px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5">Cancel</button>
+    </div>
+  </form>
+</ng-template>
+} @else {
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[20rem_1fr]">
+  @for (item of [1, 2]; track $index) {
+  <div class="animate-pulse space-y-3 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
+    @for (line of [1, 2, 3, 4, 5]; track $index) {
+    <div class="h-4 rounded bg-gray-100 dark:bg-gray-800/60"></div>
+    }
+  </div>
+  }
+</div>
+}

@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { Service, inject } from "@angular/core";
-import { Observable } from "rxjs";
+import { Observable, map } from "rxjs";
 import { environment } from "../../environments/environment";
 import { Page, RoleName, User, UserStatus } from "./api.models";
 
@@ -29,5 +29,15 @@ export class UsersApi {
 
   setStatus(id: string, status: UserStatus): Observable<User> {
     return this.http.patch<User>(`${this.url}/${id}`, { status });
+  }
+
+
+  /** Lists provider-role users without provider records. For the dashboard to create providers. */
+  listProvidersWithoutRecords(): Observable<User[]> {
+    return this.http
+      .get<Page<User>>(this.url, {
+        params: { role: "provider", without_provider: true, page: 1, limit: 100 },
+      })
+      .pipe(map((page) => page.data));
   }
 }

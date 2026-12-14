@@ -26,6 +26,19 @@ export const ACTION_LABELS: Record<string, string> = {
   "profile.password_change": "Changed their password",
   "profile.picture_update": "Changed their picture",
   "profile.picture_delete": "Removed their picture",
+  "clients.create": "Created a client record",
+  "clients.update": "Updated a client record",
+  "clients.delete": "Deleted a client record",
+  "providers.create": "Created a provider record",
+  "providers.update": "Updated a provider record",
+  "providers.delete": "Deleted a provider record",
+  "categories.create": "Created a category",
+  "categories.update": "Updated a category",
+  "categories.delete": "Deleted a category",
+  "services.create": "Created a service",
+  "services.update": "Updated a service",
+  "services.delete": "Deleted a service",
+  // Entries recorded before client_profiles was renamed to clients.
   "client_profiles.create": "Created a client profile",
   "client_profiles.update": "Updated a client profile",
   "client_profiles.delete": "Deleted a client profile",
@@ -54,7 +67,7 @@ export class AuditLogs implements OnInit, OnDestroy {
   readonly action = signal("");
   /** "", "true" or "false". */
   readonly outcome = signal("");
-  /** Dates as the date inputs give them: yyyy-mm-dd. */
+  /** Local date-times as the pickers give them: yyyy-mm-ddThh:mm. */
   readonly from = signal("");
   readonly to = signal("");
   /** The id of the entry whose details are open. */
@@ -85,8 +98,8 @@ export class AuditLogs implements OnInit, OnDestroy {
                 action: this.action(),
                 succeeded:
                   this.outcome() === "" ? undefined : this.outcome() === "true",
-                from: startOfDay(this.from()),
-                to: endOfDay(this.to()),
+                from: startOfMinute(this.from()),
+                to: endOfMinute(this.to()),
               })
               .pipe(
                 catchError((error: unknown) => {
@@ -188,10 +201,12 @@ function format(value: unknown): string {
 }
 
 /** The local day's start and end, so that a day filter covers all of it. */
-function startOfDay(date: string): string | undefined {
-  return date ? new Date(`${date}T00:00:00`).toISOString() : undefined;
+/** A picked local time, from its first millisecond. */
+function startOfMinute(dateTime: string): string | undefined {
+  return dateTime ? new Date(`${dateTime}:00`).toISOString() : undefined;
 }
 
-function endOfDay(date: string): string | undefined {
-  return date ? new Date(`${date}T23:59:59.999`).toISOString() : undefined;
+/** A picked local time, to its last millisecond: "to 14:30" includes 14:30:45. */
+function endOfMinute(dateTime: string): string | undefined {
+  return dateTime ? new Date(`${dateTime}:59.999`).toISOString() : undefined;
 }

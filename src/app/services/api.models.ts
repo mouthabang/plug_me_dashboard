@@ -78,13 +78,12 @@ export interface Category {
   updated_at: string;
 }
 
-/** A job a category offers, at one price for every provider in it. */
+/** A job a category offers. No price: PlugMe never knows or sets job prices. */
 export interface OfferedService {
   id: string;
   category_id: string;
   name: string;
   description: string | null;
-  price: number;
   /** False: hidden from clients and providers. */
   is_active: boolean;
 }
@@ -93,7 +92,6 @@ export interface ServiceInput {
   category_id: string;
   name: string;
   description: string | null;
-  price: number;
 }
 
 export type VerificationStatus = "pending" | "verified" | "rejected";

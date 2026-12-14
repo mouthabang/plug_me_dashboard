@@ -4,7 +4,6 @@ import { Observable, forkJoin } from "rxjs";
 import { apiErrorMessage } from "../../services/api-error";
 import { Category, OfferedService } from "../../services/api.models";
 import { CatalogApi } from "../../services/catalog-api";
-import { maloti } from "../../services/maloti";
 import { ToastService } from "../../services/toast";
 
 /** What the service form holds: a new service, or changes to one. */
@@ -13,7 +12,6 @@ interface ServiceForm {
   id: string | null;
   name: string;
   description: string;
-  price: string;
 }
 
 /** Categories and the services each one offers: add, edit, disable and enable. */
@@ -45,8 +43,6 @@ export class Categories implements OnInit {
   readonly selectedServices = computed(() =>
     this.services().filter((s) => s.category_id === this.selectedId()),
   );
-
-  readonly price = maloti;
 
   ngOnInit(): void {
     forkJoin([this.catalog.categories(), this.catalog.services()]).subscribe({
@@ -120,7 +116,6 @@ export class Categories implements OnInit {
       id: service?.id ?? null,
       name: service?.name ?? "",
       description: service?.description ?? "",
-      price: service ? String(service.price) : "",
     });
   }
 
@@ -135,24 +130,15 @@ export class Categories implements OnInit {
     if (!form || !categoryId || this.busy()) return;
 
     const name = form.name.trim();
-    const price = Number(form.price);
     if (!name) {
       this.formError.set("Enter a name.");
-      return;
-    }
-    if (form.price.trim() === "" || !Number.isFinite(price) || price < 0) {
-      this.formError.set("Enter a price of 0 or more.");
-      return;
-    }
-    if (Math.round(price * 100) !== price * 100) {
-      this.formError.set("A price can have at most two decimals.");
       return;
     }
 
     const description = form.description.trim() || null;
     const request = form.id
-      ? this.catalog.updateService(form.id, { name, description, price })
-      : this.catalog.addService({ category_id: categoryId, name, description, price });
+      ? this.catalog.updateService(form.id, { name, description })
+      : this.catalog.addService({ category_id: categoryId, name, description });
     this.run(request, (service) => {
       this.upsertService(service);
       this.serviceForm.set(null);

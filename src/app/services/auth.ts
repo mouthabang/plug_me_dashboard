@@ -6,7 +6,6 @@ import { NotAdminError } from "./api-error";
 import { Authenticated, LoginResult, Me, OtpChallenge, TokenRefresh } from "./api.models";
 
 const SESSION_KEY = "plugme.dashboard.session";
-const REFRESH_KEY = "plugme.dashboard.refresh";
 
 interface Session {
   token: string;
@@ -164,10 +163,6 @@ export class Auth {
     } catch {
       // Storage can be unavailable.
     }
-  }
-
-  private clearSessionInternal(): void {
-    this.clearSession();
   }
 
   private start(result: Authenticated, keepLoggedIn: boolean): void {

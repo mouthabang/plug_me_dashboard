@@ -38,6 +38,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "services.create": "Created a service",
   "services.update": "Updated a service",
   "services.delete": "Deleted a service",
+  "reports.resolve": "Resolved a problem report",
   // Entries recorded before client_profiles was renamed to clients.
   "client_profiles.create": "Created a client profile",
   "client_profiles.update": "Updated a client profile",

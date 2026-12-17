@@ -153,3 +153,21 @@ export interface Provider {
   };
   category: { id: string; name: string };
 }
+
+export type ReportStatus = "open" | "resolved";
+export type ReportReason =
+  "no_show" | "unsafe" | "wrong_job" | "payment_dispute" | "other";
+
+/** A problem a client or provider reported on a booking. */
+export interface ProblemReport {
+  id: string;
+  reporter_name: string;
+  reporter_phone: string | null;
+  reporter_role: RoleName;
+  booking_ref: string;
+  reason: ReportReason;
+  details: string | null;
+  status: ReportStatus;
+  resolved_at: string | null;
+  created_at: string;
+}

@@ -46,7 +46,7 @@ export class Roles {
         this.roles.set(roles);
         this.loading.set(false);
       },
-      error: (err) => {
+      error: () => {
         this.error.set("Failed to load roles");
         this.loading.set(false);
       },
@@ -69,7 +69,7 @@ export class Roles {
       next: (roleDetail) => {
         this.selectedRole.set(roleDetail);
       },
-      error: (err) => {
+      error: () => {
         this.error.set("Failed to load role details");
       },
     });
@@ -83,7 +83,7 @@ export class Roles {
       next: () => {
         this.selectRole(role);
       },
-      error: (err) => {
+      error: () => {
         this.error.set("Failed to grant permission");
       },
     });
@@ -97,7 +97,7 @@ export class Roles {
       next: () => {
         this.selectRole(role);
       },
-      error: (err) => {
+      error: () => {
         this.error.set("Failed to revoke permission");
       },
     });

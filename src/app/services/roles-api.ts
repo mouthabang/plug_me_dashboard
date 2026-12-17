@@ -34,10 +34,6 @@ export class RolesApi {
     return this.http.get<RoleDetail>(`${this.baseUrl}/${id}`);
   }
 
-  getRolePermissions(id: string) {
-    return this.http.get<Permission[]>(`${this.baseUrl}/${id}/permissions`);
-  }
-
   grantPermission(roleId: string, permissionId: string) {
     return this.http.post(`${this.baseUrl}/${roleId}/permissions`, {
       permission_id: permissionId,
@@ -52,9 +48,5 @@ export class RolesApi {
 
   listPermissions() {
     return this.http.get<Permission[]>(this.permissionsUrl);
-  }
-
-  getPermission(id: string) {
-    return this.http.get<Permission>(`${this.permissionsUrl}/${id}`);
   }
 }

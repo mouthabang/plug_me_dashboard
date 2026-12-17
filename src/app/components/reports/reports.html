@@ -1,0 +1,144 @@
+<section
+  class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
+  [attr.aria-busy]="loading()"
+>
+  <div class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <div>
+      <h1 class="text-base md:text-lg font-semibold text-gray-800 dark:text-white/90">
+        Problem reports
+        @if (result(); as page) {
+        <span class="text-xs md:text-sm font-normal text-gray-500">({{ page.meta.total }})</span>
+        }
+      </h1>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        Call the person who reported it, settle the problem, then mark it resolved.
+      </p>
+    </div>
+    <div role="group" aria-label="Show reports" class="inline-flex self-start rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900">
+      @for (filter of filters; track filter.value) {
+      <button
+        type="button"
+        [attr.aria-pressed]="status() === filter.value"
+        (click)="filterBy(filter.value)"
+        class="rounded-md px-3 py-1.5 text-xs md:text-sm font-medium"
+        [class]="status() === filter.value ? 'bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'"
+      >
+        {{ filter.label }}
+      </button>
+      }
+    </div>
+  </div>
+
+  @if (error(); as message) {
+  <p role="alert" class="px-4 pb-4 text-sm text-red-500 sm:px-6">{{ message }}</p>
+  }
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs md:text-sm text-gray-700 dark:text-gray-300">
+      <thead class="border-y border-gray-200 text-xs text-gray-500 dark:border-gray-800">
+        <tr>
+          <th scope="col" class="px-2 md:px-4 py-3 sm:px-6">Booking</th>
+          <th scope="col" class="px-2 md:px-4 py-3">Problem</th>
+          <th scope="col" class="px-2 md:px-4 py-3">Reported by</th>
+          <th scope="col" class="px-2 md:px-4 py-3">When</th>
+          <th scope="col" class="px-2 md:px-4 py-3 text-right">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (report of result()?.data ?? []; track report.id) {
+        <tr class="border-b border-gray-100 align-top dark:border-gray-800">
+          <td class="px-2 md:px-4 py-3 sm:px-6 whitespace-nowrap font-medium">{{ report.booking_ref }}</td>
+          <td class="px-2 md:px-4 py-3">
+            <div class="font-medium">{{ reason(report) }}</div>
+            @if (report.details) {
+            <p class="mt-0.5 max-w-md min-w-40 text-xs text-gray-500 wrap-break-word whitespace-pre-line dark:text-gray-400">{{ report.details }}</p>
+            }
+          </td>
+          <td class="px-2 md:px-4 py-3">
+            <div class="font-medium">{{ report.reporter_name }}</div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+              {{ report.reporter_role === "provider" ? "Provider" : "Client" }}@if (report.reporter_phone; as phone) { ·
+              <a [href]="'tel:' + phone" class="text-[#00387b] hover:underline dark:text-sky-300">{{ phone }}</a> }
+            </div>
+          </td>
+          <td class="px-2 md:px-4 py-3 whitespace-nowrap text-xs">
+            <time [attr.datetime]="report.created_at">{{ report.created_at | date: "d MMM y, HH:mm" }}</time>
+          </td>
+          <td class="px-2 md:px-4 py-3 text-right whitespace-nowrap">
+            @if (report.status === "resolved") {
+            <span class="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-500/15 dark:text-green-400">Resolved</span>
+            <div class="mt-1 text-xs text-gray-500">{{ report.resolved_at | date: "d MMM y, HH:mm" }}</div>
+            } @else if (confirming() === report.id) {
+            <button
+              type="button"
+              (click)="resolve(report)"
+              [disabled]="resolving() === report.id"
+              class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
+            >
+              {{ resolving() === report.id ? "Saving…" : "Yes, resolved" }}
+            </button>
+            <button
+              type="button"
+              (click)="confirming.set(null)"
+              [disabled]="resolving() === report.id"
+              class="ml-1 rounded-lg px-2 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700"
+            >
+              Cancel
+            </button>
+            } @else {
+            <button
+              type="button"
+              (click)="confirming.set(report.id)"
+              [attr.aria-label]="'Mark the report on ' + report.booking_ref + ' resolved'"
+              class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/5"
+            >
+              Mark resolved
+            </button>
+            }
+          </td>
+        </tr>
+        } @empty {
+          @if (loading()) {
+            @for (item of [1, 2, 3, 4]; track $index) {
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="px-2 md:px-4 py-3 sm:px-6"><div class="animate-pulse h-4 w-16 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse h-4 w-40 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse h-4 w-32 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse h-4 w-24 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse ml-auto h-7 w-24 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+            </tr>
+            }
+          } @else if (!error()) {
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-gray-500">
+              {{ status() === "open" ? "No open reports. Nothing needs your attention." : "No reports here yet." }}
+            </td>
+          </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (result()?.meta; as meta) { @if (meta.last_page > 1) {
+  <nav aria-label="Pages" class="flex items-center justify-between px-4 py-3 text-sm sm:px-6">
+    <button
+      type="button"
+      [disabled]="meta.page <= 1 || loading()"
+      (click)="goTo(meta.page - 1)"
+      class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-60 dark:border-gray-700"
+    >
+      Previous
+    </button>
+    <span>Page {{ meta.page }} of {{ meta.last_page }}</span>
+    <button
+      type="button"
+      [disabled]="meta.page >= meta.last_page || loading()"
+      (click)="goTo(meta.page + 1)"
+      class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-60 dark:border-gray-700"
+    >
+      Next
+    </button>
+  </nav>
+  } }
+</section>

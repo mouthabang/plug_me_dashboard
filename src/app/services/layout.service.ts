@@ -14,8 +14,4 @@ export class LayoutService {
   closeSidebar(): void {
     this.sidebarToggle.set(false);
   }
-
-  openSidebar(): void {
-    this.sidebarToggle.set(true);
-  }
 }

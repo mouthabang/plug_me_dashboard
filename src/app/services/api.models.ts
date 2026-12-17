@@ -171,3 +171,20 @@ export interface ProblemReport {
   resolved_at: string | null;
   created_at: string;
 }
+
+export type RefundBookingStatus = "declined" | "expired" | "cancelled";
+
+/** A booking fee to send back to a client, with the Mobile Money number that paid it. */
+export interface RefundDue {
+  id: string;
+  booking_ref: string;
+  booking_status: RefundBookingStatus;
+  client_name: string;
+  /** In maloti. */
+  amount: number;
+  method: "mpesa" | "ecocash";
+  phone_number: string;
+  provider_reference: string | null;
+  paid_at: string | null;
+  refunded: boolean;
+}

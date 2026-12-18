@@ -174,6 +174,9 @@ export interface ProblemReport {
 
 export type RefundBookingStatus = "declined" | "expired" | "cancelled";
 
+/** A refund sent through the Mobile Money gateway: waiting for its answer, or refused. */
+export type RefundSendStatus = "pending" | "failed";
+
 /** A booking fee to send back to a client, with the Mobile Money number that paid it. */
 export interface RefundDue {
   id: string;
@@ -187,4 +190,13 @@ export interface RefundDue {
   provider_reference: string | null;
   paid_at: string | null;
   refunded: boolean;
+  /**
+   * Where the gateway refund stands: null = not sent through the gateway yet,
+   * 'pending' = sent and waiting for the gateway's answer, 'failed' = the gateway said no.
+   */
+  refund_status: RefundSendStatus | null;
+  /** Why the last send failed, when refund_status is 'failed'. */
+  refund_failure_reason: string | null;
+  /** When an admin last pressed "Send refund" (ISO). */
+  refund_requested_at: string | null;
 }

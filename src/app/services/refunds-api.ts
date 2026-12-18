@@ -14,7 +14,15 @@ export class RefundsApi {
     return this.http.get<RefundDue[]>(`${this.url}/refunds-due`);
   }
 
-  /** Records that the fee was sent back. It moves no money. */
+  /**
+   * Asks the Mobile Money gateway to send the fee back to the number that paid it.
+   * The answer comes back pending; the gateway confirms later.
+   */
+  send(id: string): Observable<RefundDue> {
+    return this.http.post<RefundDue>(`${this.url}/${id}/refund/send`, {});
+  }
+
+  /** Records that the fee was sent back by hand, outside PlugMe. It moves no money. */
   markRefunded(id: string): Observable<RefundDue> {
     return this.http.patch<RefundDue>(`${this.url}/${id}/refund`, {});
   }

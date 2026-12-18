@@ -8,8 +8,8 @@
       <span class="text-xs md:text-sm font-normal text-gray-500">({{ due().length }})</span>
     </h1>
     <p class="text-xs text-gray-500 dark:text-gray-400">
-      Send each fee back by M-Pesa or EcoCash to the number it was paid from, then mark it here.
-      Marking it moves no money.
+      "Send refund" pays the fee back by M-Pesa or EcoCash to the number it was paid from.
+      If you sent the money some other way, mark it as sent by hand. Marking it moves no money.
     </p>
   </div>
 
@@ -48,11 +48,34 @@
             }
           </td>
           <td class="px-2 md:px-4 py-3 text-right whitespace-nowrap">
-            @if (confirming() === fee.id) {
+            @if (isConfirming(fee, "send")) {
+            <p class="mb-2 text-xs text-gray-700 dark:text-gray-300">
+              Send {{ amount(fee) }} back to {{ fee.phone_number }} by {{ method(fee) }}?
+            </p>
+            <button
+              type="button"
+              (click)="send(fee)"
+              [disabled]="sending() !== null"
+              class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
+            >
+              {{ sending() === fee.id ? "Sending…" : "Yes, send it" }}
+            </button>
+            <button
+              type="button"
+              (click)="confirming.set(null)"
+              [disabled]="sending() !== null"
+              class="ml-1 rounded-lg px-2 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700"
+            >
+              Cancel
+            </button>
+            } @else if (isConfirming(fee, "mark")) {
+            <p class="mb-2 text-xs text-gray-700 dark:text-gray-300">
+              Did {{ amount(fee) }} reach {{ fee.phone_number }} outside PlugMe?
+            </p>
             <button
               type="button"
               (click)="markSent(fee)"
-              [disabled]="sending() === fee.id"
+              [disabled]="sending() !== null"
               class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
             >
               {{ sending() === fee.id ? "Saving…" : "Yes, I sent it" }}
@@ -60,20 +83,59 @@
             <button
               type="button"
               (click)="confirming.set(null)"
-              [disabled]="sending() === fee.id"
+              [disabled]="sending() !== null"
               class="ml-1 rounded-lg px-2 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700"
             >
               Cancel
             </button>
             } @else {
-            <button
-              type="button"
-              (click)="confirming.set(fee.id)"
-              [attr.aria-label]="'Mark the fee for ' + fee.booking_ref + ' as sent back'"
-              class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/5"
-            >
-              Mark as sent
-            </button>
+            @switch (fee.refund_status) {
+              @case ("pending") {
+              <div class="text-xs font-medium text-amber-600 dark:text-amber-400" role="status">Sending…</div>
+              @if (fee.refund_requested_at; as requestedAt) {
+              <div class="text-xs text-gray-500 dark:text-gray-400">
+                Requested
+                <time [attr.datetime]="requestedAt">{{ requestedAt | date: "d MMM y, HH:mm" }}</time>
+              </div>
+              }
+              }
+              @case ("failed") {
+              <div class="mb-1 whitespace-normal text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+                Failed: {{ fee.refund_failure_reason ?? "The gateway did not send it." }}
+              </div>
+              <button
+                type="button"
+                (click)="confirm(fee, 'send')"
+                [disabled]="sending() !== null"
+                [attr.aria-label]="'Try sending the fee for ' + fee.booking_ref + ' again'"
+                class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
+              >
+                Try again
+              </button>
+              }
+              @default {
+              <button
+                type="button"
+                (click)="confirm(fee, 'send')"
+                [disabled]="sending() !== null"
+                [attr.aria-label]="'Send the fee for ' + fee.booking_ref + ' back by ' + method(fee)"
+                class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
+              >
+                Send refund
+              </button>
+              }
+            }
+            <div class="mt-1">
+              <button
+                type="button"
+                (click)="confirm(fee, 'mark')"
+                [disabled]="sending() !== null"
+                [attr.aria-label]="'Mark the fee for ' + fee.booking_ref + ' as sent back by hand'"
+                class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:hover:bg-white/5"
+              >
+                Mark as sent by hand
+              </button>
+            </div>
             }
           </td>
         </tr>

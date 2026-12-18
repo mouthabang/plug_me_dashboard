@@ -16,7 +16,14 @@ export const STATUS_LABELS: Record<RefundBookingStatus, string> = {
   cancelled: "Cancelled by the provider",
 };
 
-/** Booking fees to send back to clients. An admin sends the money by hand, then marks it here. */
+/** What a confirmation is for: sending through the gateway, or marking as sent by hand. */
+export type RefundAction = "send" | "mark";
+
+/**
+ * Booking fees to send back to clients. An admin presses "Send refund" to pay the fee back
+ * through the Mobile Money gateway (nothing is sent on its own), or marks it as sent by hand
+ * when the money went back outside PlugMe.
+ */
 @Component({
   imports: [DatePipe],
   selector: "app-refunds",
@@ -29,9 +36,9 @@ export class Refunds implements OnInit {
   readonly due = signal<RefundDue[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  /** The fee waiting for a second click to confirm. */
-  readonly confirming = signal<string | null>(null);
-  /** The fee being marked, so a second click can't send it twice. */
+  /** The fee and action waiting for a second click to confirm. */
+  readonly confirming = signal<{ id: string; action: RefundAction } | null>(null);
+  /** The fee with a request in flight. Every action waits for it, so nothing is sent twice. */
   readonly sending = signal<string | null>(null);
 
   ngOnInit(): void {
@@ -59,6 +66,50 @@ export class Refunds implements OnInit {
 
   status(fee: RefundDue): string {
     return STATUS_LABELS[fee.booking_status] ?? fee.booking_status;
+  }
+
+  /** M15.00, the way the gateway prompt shows it. */
+  amount(fee: RefundDue): string {
+    return `M${fee.amount.toFixed(2)}`;
+  }
+
+  isConfirming(fee: RefundDue, action: RefundAction): boolean {
+    const current = this.confirming();
+    return current?.id === fee.id && current.action === action;
+  }
+
+  confirm(fee: RefundDue, action: RefundAction): void {
+    if (this.sending()) return;
+    this.confirming.set({ id: fee.id, action });
+  }
+
+  /** Asks the gateway to pay the fee back. The gateway confirms later, so it shows as pending. */
+  send(fee: RefundDue): void {
+    if (this.sending() || fee.refund_status === "pending") return;
+    this.sending.set(fee.id);
+    this.api.send(fee.id).subscribe({
+      next: (result) => {
+        this.sending.set(null);
+        this.confirming.set(null);
+        if (result?.refund_status === "failed") {
+          this.toast.error(
+            result.refund_failure_reason ?? `The refund for ${fee.booking_ref} was not sent`,
+          );
+        } else {
+          this.toast.success(
+            `${this.amount(fee)} for ${fee.booking_ref} is on its way to ${fee.phone_number}`,
+          );
+        }
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.sending.set(null);
+        this.confirming.set(null);
+        this.toast.error(apiErrorMessage(error));
+        // Another admin may have sent it already, so show the current list.
+        this.load();
+      },
+    });
   }
 
   markSent(fee: RefundDue): void {

@@ -111,5 +111,20 @@ describe("Auth", () => {
 
     expect(auth.isSignedIn).toBe(false);
     expect(navigate).toHaveBeenCalledWith("/");
+    // The API has no refresh tokens: nothing asks for one.
+    http.expectNone(`${environment.apiUrl}auth/refresh`);
+  });
+
+  it("stays signed in when the API refuses an action (403)", () => {
+    signIn("admin");
+
+    TestBed.inject(UsersApi)
+      .list({ page: 1, limit: 1 })
+      .subscribe({ error: () => undefined });
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}users`)
+      .flush(null, { status: 403, statusText: "Forbidden" });
+
+    expect(auth.isSignedIn).toBe(true);
   });
 });

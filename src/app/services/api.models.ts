@@ -35,19 +35,9 @@ export interface OtpChallenge {
 export interface Authenticated {
   status: "authenticated";
   access_token: string;
-  /** Seconds. */
+  /** Seconds. The API has no refresh tokens: the admin signs in again after it. */
   expires_in: number;
-  refresh_token?: string;
-  refresh_expires_in?: number;
   user: Me;
-}
-
-export interface TokenRefresh {
-  access_token: string;
-  /** Seconds. */
-  expires_in: number;
-  refresh_token?: string;
-  refresh_expires_in?: number;
 }
 
 export type LoginResult =

@@ -383,7 +383,7 @@
           >
             @if (selectedCreateLocation(); as location) {
             <span class="my-1 inline-flex min-w-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white py-1 pl-3 pr-1 text-sm text-gray-900 shadow-sm">
-              <span class="truncate">{{ location.displayName }}</span>
+              <span class="truncate">{{ location.display_name }}</span>
               <button
                 type="button"
                 (click)="clearCreateLocation(); locationInput.focus()"
@@ -415,13 +415,16 @@
                   (click)="selectCreateLocation(loc); locationInput.focus()"
                   class="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700 last:border-b-0"
                 >
-                  <p class="text-sm font-medium text-gray-900 dark:text-white">{{ loc.displayName }}</p>
+                  <p class="text-sm font-medium text-gray-900 dark:text-white">{{ loc.display_name }}</p>
                   <p class="text-xs text-gray-500 dark:text-gray-400">
                     {{ loc.type }}
                   </p>
                 </button>
               }
             </div>
+          }
+          @if (createLocationSearchFailed()) {
+            <p class="mt-2 text-sm text-red-600 dark:text-red-400">Couldn't search places. Try again.</p>
           }
           <p class="mt-1 text-xs text-gray-400">Place data &copy; OpenStreetMap contributors</p>
         </div>

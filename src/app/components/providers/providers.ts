@@ -2,7 +2,8 @@ import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit, computed, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { forkJoin, of } from "rxjs";
-import { catchError } from "rxjs/operators";
+import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from "rxjs/operators";
+import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { apiErrorMessage } from "../../services/api-error";
 import {
   Category,
@@ -17,16 +18,10 @@ import {
 import { CatalogApi } from "../../services/catalog-api";
 import { ToastService } from "../../services/toast";
 import { UsersApi } from "../../services/users-api";
-import locationsData from "../../../assets/data/lesotho-locations.json";
+import { LesothoLocation, LocationsApi } from "../../services/locations-api";
 
-interface LocationEntry {
-  id: string;
-  name: string;
-  type: string;
-  displayName: string;
-  latitude?: number;
-  longitude?: number;
-}
+/** A place to pick as a provider's home: only places with coordinates. */
+type LocationEntry = LesothoLocation & { latitude: number; longitude: number };
 
 const PAGE_SIZE = 10;
 /** Services shown on a provider's row before "+N more". */
@@ -84,6 +79,7 @@ export class Providers implements OnInit, OnDestroy {
   private readonly catalog = inject(CatalogApi);
   private readonly users = inject(UsersApi);
   private readonly toast = inject(ToastService);
+  private readonly locations = inject(LocationsApi);
 
   readonly result = signal<Page<Provider> | null>(null);
   readonly filters = FILTERS;
@@ -131,18 +127,32 @@ export class Providers implements OnInit, OnDestroy {
 
   readonly selectedCreateLocation = signal<LocationEntry | null>(null);
   readonly createLocationQuery = signal("");
-  private readonly allLocations = (locationsData as LocationEntry[]).filter(
-    (loc) => loc.latitude !== undefined && loc.longitude !== undefined,
+  /** The search failed: the list is empty for that reason, not for no matches. */
+  readonly createLocationSearchFailed = signal(false);
+  /** Places from `GET locations` for the typed text, asked once typing pauses. */
+  readonly filteredCreateLocations = toSignal(
+    toObservable(this.createLocationQuery).pipe(
+      map((query) => query.trim()),
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap((query) => {
+        this.createLocationSearchFailed.set(false);
+        if (query.length < 2) return of([] as LocationEntry[]);
+        return this.locations.search(query).pipe(
+          map((found) =>
+            found.filter(
+              (loc): loc is LocationEntry => loc.latitude !== null && loc.longitude !== null,
+            ),
+          ),
+          catchError(() => {
+            this.createLocationSearchFailed.set(true);
+            return of([] as LocationEntry[]);
+          }),
+        );
+      }),
+    ),
+    { initialValue: [] as LocationEntry[] },
   );
-  readonly filteredCreateLocations = computed(() => {
-    const query = this.createLocationQuery().trim().toLowerCase();
-    if (query.length < 2) return [];
-    return this.allLocations.filter((loc) =>
-      loc.displayName.toLowerCase().includes(query) ||
-      loc.name.toLowerCase().includes(query) ||
-      loc.type.toLowerCase().includes(query)
-    ).slice(0, 50);
-  });
 
   readonly createForm = new FormGroup({
     user_id: new FormControl("", { nonNullable: true, validators: Validators.required }),

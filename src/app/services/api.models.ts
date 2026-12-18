@@ -171,6 +171,10 @@ export interface ProblemReport {
   details: string | null;
   status: ReportStatus;
   resolved_at: string | null;
+  /** What the admin decided; the reporter sees it. */
+  resolution_note: string | null;
+  /** The booking fee was sent back as part of the resolution. */
+  fee_refunded: boolean;
   created_at: string;
 }
 

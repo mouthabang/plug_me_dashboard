@@ -1,5 +1,5 @@
 import { DatePipe } from "@angular/common";
-import { Component, OnDestroy, OnInit, inject, signal } from "@angular/core";
+import { Component, OnDestroy, OnInit, computed, inject, signal } from "@angular/core";
 import { Subject, Subscription, catchError, of, switchMap, tap } from "rxjs";
 import { apiErrorMessage } from "../../services/api-error";
 import {
@@ -44,6 +44,13 @@ export class Reports implements OnInit, OnDestroy {
   readonly confirming = signal<string | null>(null);
   /** The report being resolved, so a second click can't send it twice. */
   readonly resolving = signal<string | null>(null);
+  /** The resolution being written: the note the reporter will see, and the refund. */
+  readonly note = signal("");
+  readonly refundFee = signal(false);
+  readonly noteValid = computed(() => {
+    const length = this.note().trim().length;
+    return length >= 5 && length <= 1000;
+  });
 
   private page = 1;
   private readonly reload = new Subject<void>();
@@ -98,13 +105,25 @@ export class Reports implements OnInit, OnDestroy {
     return REASON_LABELS[report.reason] ?? report.reason;
   }
 
+  startResolving(report: ProblemReport): void {
+    this.note.set("");
+    this.refundFee.set(false);
+    this.confirming.set(report.id);
+  }
+
   resolve(report: ProblemReport): void {
-    if (this.resolving()) return;
+    if (this.resolving() || !this.noteValid()) return;
     this.resolving.set(report.id);
-    this.api.resolve(report.id).subscribe({
+    const refund = this.refundFee();
+    this.api.resolve(report.id, this.note().trim(), refund).subscribe({
       next: () => {
         this.resolving.set(null);
-        this.toast.success(`Report on ${report.booking_ref} resolved`);
+        this.confirming.set(null);
+        this.toast.success(
+          refund
+            ? `Report on ${report.booking_ref} resolved. Send the fee from Refunds.`
+            : `Report on ${report.booking_ref} resolved`,
+        );
         // The last one on a page leaves it empty: go back a page.
         const last = this.status() === "open" && this.result()?.data.length === 1;
         this.goTo(last ? Math.max(1, this.page - 1) : this.page);

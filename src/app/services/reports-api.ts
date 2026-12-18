@@ -21,7 +21,11 @@ export class ReportsApi {
     });
   }
 
-  resolve(id: string): Observable<ProblemReport> {
-    return this.http.patch<ProblemReport>(`${this.url}/${id}/resolve`, {});
+  /** Both people on the booking are told; a refund joins the Refunds page. */
+  resolve(id: string, note: string, refundFee = false): Observable<ProblemReport> {
+    return this.http.patch<ProblemReport>(`${this.url}/${id}/resolve`, {
+      note,
+      refund_fee: refundFee,
+    });
   }
 }

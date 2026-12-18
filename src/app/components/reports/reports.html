@@ -11,7 +11,7 @@
         }
       </h1>
       <p class="text-xs text-gray-500 dark:text-gray-400">
-        Call the person who reported it, settle the problem, then mark it resolved.
+        Call the person who reported it, settle the problem, then resolve it with a note. Both people on the booking are told; the reporter sees your note.
       </p>
     </div>
     <div role="group" aria-label="Show reports" class="inline-flex self-start rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900">
@@ -68,27 +68,51 @@
             @if (report.status === "resolved") {
             <span class="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-500/15 dark:text-green-400">Resolved</span>
             <div class="mt-1 text-xs text-gray-500">{{ report.resolved_at | date: "d MMM y, HH:mm" }}</div>
+            @if (report.fee_refunded) {
+            <div class="mt-1 text-xs font-medium text-sky-700 dark:text-sky-300">Fee sent to Refunds</div>
+            }
+            @if (report.resolution_note; as resolutionNote) {
+            <div class="mt-1 max-w-64 ml-auto whitespace-normal text-left text-xs text-gray-600 dark:text-gray-400" data-testid="resolution-note">{{ resolutionNote }}</div>
+            }
             } @else if (confirming() === report.id) {
-            <button
-              type="button"
-              (click)="resolve(report)"
-              [disabled]="resolving() === report.id"
-              class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
-            >
-              {{ resolving() === report.id ? "Saving…" : "Yes, resolved" }}
-            </button>
-            <button
-              type="button"
-              (click)="confirming.set(null)"
-              [disabled]="resolving() === report.id"
-              class="ml-1 rounded-lg px-2 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700"
-            >
-              Cancel
-            </button>
+            <form class="ml-auto flex w-64 flex-col gap-2 text-left whitespace-normal" (submit)="$event.preventDefault(); resolve(report)" data-testid="resolve-form">
+              <label class="text-xs font-medium text-gray-700 dark:text-gray-300" [for]="'note-' + report.id">What was decided</label>
+              <textarea
+                [id]="'note-' + report.id"
+                rows="3"
+                maxlength="1000"
+                [value]="note()"
+                (input)="note.set($any($event.target).value)"
+                placeholder="E.g. Spoke to both. The provider didn't come; the fee goes back."
+                class="w-full rounded-lg border border-gray-300 bg-transparent p-2 text-xs text-gray-800 dark:border-gray-700 dark:text-white/90"
+              ></textarea>
+              <p class="text-xs text-gray-500">The person who reported it sees this.</p>
+              <label class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+                <input type="checkbox" [checked]="refundFee()" (change)="refundFee.set($any($event.target).checked)" />
+                Send the booking fee back
+              </label>
+              <div class="flex justify-end gap-1">
+                <button
+                  type="button"
+                  (click)="confirming.set(null)"
+                  [disabled]="resolving() === report.id"
+                  class="rounded-lg px-2 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  [disabled]="resolving() === report.id || !noteValid()"
+                  class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
+                >
+                  {{ resolving() === report.id ? "Saving…" : "Resolve" }}
+                </button>
+              </div>
+            </form>
             } @else {
             <button
               type="button"
-              (click)="confirming.set(report.id)"
+              (click)="startResolving(report)"
               [attr.aria-label]="'Mark the report on ' + report.booking_ref + ' resolved'"
               class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/5"
             >

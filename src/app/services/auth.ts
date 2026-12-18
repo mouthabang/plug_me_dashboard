@@ -3,7 +3,13 @@ import { Service, computed, inject, signal } from "@angular/core";
 import { Observable, tap, throwError } from "rxjs";
 import { environment } from "../../environments/environment";
 import { NotAdminError } from "./api-error";
-import { Authenticated, LoginResult, Me, OtpChallenge, TokenRefresh } from "./api.models";
+import {
+  Authenticated,
+  LoginResult,
+  Me,
+  OtpChallenge,
+  TokenRefresh,
+} from "./api.models";
 
 const SESSION_KEY = "plugme.dashboard.session";
 
@@ -144,13 +150,19 @@ export class Auth {
     this.saveSession(updatedSession, keptLoggedIn());
   }
 
-  /** Call logout endpoint, clear session and storage. */
+  /**
+   * Signs out on this device at once, then tells the API to end the session. The
+   * session is cleared before the call, so a failed call (offline, expired token)
+   * still signs the admin out. The token is sent by hand, as it is no longer kept.
+   */
   logout(): Observable<void> {
-    return this.http
-      .post<void>(`${environment.apiUrl}auth/logout`, {})
-      .pipe(
-        tap(() => this.clearSession()),
-      );
+    const token = this.token;
+    this.clearSession();
+    return this.http.post<void>(
+      `${environment.apiUrl}auth/logout`,
+      {},
+      token ? { headers: { Authorization: `Bearer ${token}` } } : {},
+    );
   }
 
   clearSession(): void {
@@ -169,7 +181,7 @@ export class Auth {
     if (result.user.role.name !== "admin") {
       throw new NotAdminError("Only admins can sign in to the dashboard.");
     }
-    this.logout();
+    this.clearSession();
     const session: Session = {
       token: result.access_token,
       expiresAt: Date.now() + result.expires_in * 1000,

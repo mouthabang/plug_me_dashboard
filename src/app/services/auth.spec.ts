@@ -57,7 +57,7 @@ describe("Auth", () => {
   });
 
   afterEach(() => {
-    auth.logout();
+    auth.clearSession();
     http.verify();
   });
 
@@ -82,6 +82,17 @@ describe("Auth", () => {
     const error = vi.fn();
     signIn("client", error);
     expect(error).toHaveBeenCalled();
+    expect(auth.isSignedIn).toBe(false);
+  });
+
+  it("signs out at once, and sends the old token to the API", () => {
+    signIn("admin");
+    auth.logout().subscribe({ error: () => undefined });
+
+    expect(auth.isSignedIn).toBe(false);
+    const logout = http.expectOne(`${environment.apiUrl}auth/logout`);
+    expect(logout.request.headers.get("Authorization")).toBe("Bearer token");
+    logout.flush(null, { status: 0, statusText: "Network error" });
     expect(auth.isSignedIn).toBe(false);
   });
 

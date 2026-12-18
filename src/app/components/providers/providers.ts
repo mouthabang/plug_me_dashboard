@@ -27,6 +27,26 @@ const PAGE_SIZE = 10;
 /** Services shown on a provider's row before "+N more". */
 const SERVICES_SHOWN = 3;
 
+/** The M50 yearly listing fee (Spec 8), as a badge. */
+const SUBSCRIPTION: Record<Provider["subscription"]["status"], { label: string; style: string }> = {
+  none: {
+    label: "Not subscribed",
+    style: "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300",
+  },
+  active: {
+    label: "Subscribed",
+    style: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300",
+  },
+  grace: {
+    label: "Renewal due",
+    style: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
+  },
+  expired: {
+    label: "Subscription expired",
+    style: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300",
+  },
+};
+
 const VERIFICATION: Record<VerificationStatus, { label: string; style: string }> = {
   pending: {
     label: "Pending",
@@ -167,6 +187,25 @@ export class Providers implements OnInit, OnDestroy {
   });
 
   readonly verification = VERIFICATION;
+  readonly subscription = SUBSCRIPTION;
+
+  /** When the subscription year ends, and whether clients can find the provider. */
+  subscriptionTitle(provider: Provider): string {
+    const { status, renews_at, grace_ends_at, listed } = provider.subscription;
+    const day = (iso: string | null) =>
+      iso ? new Date(iso).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const shown = listed ? "Listed to clients" : "Not listed to clients";
+    switch (status) {
+      case "none":
+        return `Never paid the M50 subscription. ${shown}.`;
+      case "active":
+        return `Paid until ${day(renews_at)}. ${shown}.`;
+      case "grace":
+        return `The year ended ${day(renews_at)}; listed until ${day(grace_ends_at)} unless renewed.`;
+      default:
+        return `Ended ${day(renews_at)}. ${shown}.`;
+    }
+  }
   readonly servicesShown = SERVICES_SHOWN;
 
   /** Enabled services, by category: what a provider in it offers clients. */

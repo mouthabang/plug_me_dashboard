@@ -1,0 +1,161 @@
+<section
+  class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
+  [attr.aria-busy]="loading()"
+>
+  <div class="flex flex-col gap-3 px-4 py-4 sm:px-6">
+    <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+      <h1 class="text-base md:text-lg font-semibold text-gray-800 dark:text-white/90">
+        Payments
+        @if (result(); as page) {
+        <span class="text-xs md:text-sm font-normal text-gray-500">({{ page.meta.total }})</span>
+        }
+      </h1>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        Booking fees and subscriptions paid through Mobile Money. Job prices are paid outside PlugMe.
+      </p>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2" data-testid="payment-totals">
+      <div class="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-800">
+        <p class="text-xs text-gray-500 dark:text-gray-400">Paid{{ hasFilters() ? " (these filters)" : "" }}</p>
+        <p class="text-lg font-semibold text-gray-800 dark:text-white/90">
+          @if (result(); as page) { M{{ page.totals.paid | number: "1.2-2" }} } @else {
+          <span class="inline-block animate-pulse h-6 w-24 rounded bg-gray-200 dark:bg-gray-800"></span> }
+        </p>
+      </div>
+      <div class="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-800">
+        <p class="text-xs text-gray-500 dark:text-gray-400">Refunded{{ hasFilters() ? " (these filters)" : "" }}</p>
+        <p class="text-lg font-semibold text-gray-800 dark:text-white/90">
+          @if (result(); as page) { M{{ page.totals.refunded | number: "1.2-2" }} } @else {
+          <span class="inline-block animate-pulse h-6 w-24 rounded bg-gray-200 dark:bg-gray-800"></span> }
+        </p>
+      </div>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <input
+        type="search"
+        aria-label="Search by name, number, booking or transaction"
+        placeholder="Name, number, booking or transaction"
+        [value]="search()"
+        (input)="onSearch($event)"
+        maxlength="100"
+        class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90"
+      />
+      <select aria-label="Purpose" [value]="purpose()" (change)="onFilter('purpose', $event)"
+        class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+        <option value="">All purposes</option>
+        @for (item of purposes; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+      </select>
+      <select aria-label="Status" [value]="status()" (change)="onFilter('status', $event)"
+        class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+        <option value="">All statuses</option>
+        @for (item of statuses; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+      </select>
+      <select aria-label="Method" [value]="method()" (change)="onFilter('method', $event)"
+        class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+        <option value="">All methods</option>
+        @for (item of methods; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+      </select>
+      <label class="flex items-center gap-2 text-xs text-gray-500">
+        From
+        <input type="date" [value]="from()" [max]="to() || null" (change)="onFilter('from', $event)"
+          class="h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90 dark:scheme-dark" />
+      </label>
+      <label class="flex items-center gap-2 text-xs text-gray-500">
+        To
+        <input type="date" [value]="to()" [min]="from() || null" (change)="onFilter('to', $event)"
+          class="h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-transparent px-3 text-xs md:text-sm text-gray-800 dark:border-gray-700 dark:text-white/90 dark:scheme-dark" />
+      </label>
+    </div>
+    @if (hasFilters()) {
+    <button type="button" (click)="clearFilters()"
+      class="self-start text-xs font-medium text-[#00387b] hover:underline dark:text-sky-300">
+      Clear filters
+    </button>
+    }
+  </div>
+
+  @if (error(); as message) {
+  <p role="alert" class="px-4 pb-4 text-sm text-red-500 sm:px-6">{{ message }}</p>
+  }
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs md:text-sm text-gray-700 dark:text-gray-300">
+      <thead class="border-y border-gray-200 text-xs text-gray-500 dark:border-gray-800">
+        <tr>
+          <th scope="col" class="px-2 md:px-4 py-3 sm:px-6">When</th>
+          <th scope="col" class="px-2 md:px-4 py-3">Paid by</th>
+          <th scope="col" class="px-2 md:px-4 py-3">For</th>
+          <th scope="col" class="px-2 md:px-4 py-3 text-right">Amount</th>
+          <th scope="col" class="px-2 md:px-4 py-3 hidden md:table-cell">Method</th>
+          <th scope="col" class="px-2 md:px-4 py-3 hidden lg:table-cell">Transaction</th>
+          <th scope="col" class="px-2 md:px-4 py-3">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (payment of result()?.data ?? []; track payment.id) {
+        <tr class="border-b border-gray-100 dark:border-gray-800">
+          <td class="px-2 md:px-4 py-3 sm:px-6 whitespace-nowrap text-xs">
+            <time [attr.datetime]="payment.created_at" [title]="payment.created_at | date: 'full'">
+              {{ payment.created_at | date: "d MMM y, HH:mm" }}
+            </time>
+          </td>
+          <td class="px-2 md:px-4 py-3">
+            <div class="font-medium truncate">{{ payment.user.first_name }} {{ payment.user.last_name }}</div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+              {{ payment.phone_number }} · {{ payment.user.role }}
+            </div>
+          </td>
+          <td class="px-2 md:px-4 py-3">
+            <div>{{ purposeLabel(payment) }}</div>
+            @if (payment.booking_ref) {
+            <div class="text-xs text-gray-500 dark:text-gray-400 font-mono">{{ payment.booking_ref }}</div>
+            }
+          </td>
+          <td class="px-2 md:px-4 py-3 text-right whitespace-nowrap">M{{ payment.amount | number: "1.2-2" }}</td>
+          <td class="px-2 md:px-4 py-3 hidden md:table-cell">{{ methodLabel(payment) }}</td>
+          <td class="px-2 md:px-4 py-3 hidden lg:table-cell font-mono text-xs break-all">{{ payment.provider_reference ?? "—" }}</td>
+          <td class="px-2 md:px-4 py-3">
+            @let shown = statusOf(payment);
+            <span class="rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap {{ shown.style }}">{{ shown.label }}</span>
+            @if (payment.failure_reason && payment.status === "failed") {
+            <div class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate max-w-48" [title]="payment.failure_reason">{{ payment.failure_reason }}</div>
+            }
+          </td>
+        </tr>
+        } @empty {
+          @if (loading()) {
+            @for (item of [1, 2, 3, 4, 5]; track $index) {
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="px-2 md:px-4 py-3 sm:px-6"><div class="animate-pulse h-4 w-28 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse space-y-2"><div class="h-4 w-28 rounded bg-gray-200 dark:bg-gray-800"></div><div class="h-3 w-36 rounded bg-gray-200 dark:bg-gray-800"></div></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse h-4 w-24 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse ml-auto h-4 w-14 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3 hidden md:table-cell"><div class="animate-pulse h-4 w-16 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3 hidden lg:table-cell"><div class="animate-pulse h-4 w-24 rounded bg-gray-200 dark:bg-gray-800"></div></td>
+              <td class="px-2 md:px-4 py-3"><div class="animate-pulse h-5 w-16 rounded-full bg-gray-200 dark:bg-gray-800"></div></td>
+            </tr>
+            }
+          } @else {
+          <tr>
+            <td colspan="7" class="px-4 py-6 text-center text-gray-500">
+              {{ hasFilters() ? "No payments match these filters." : "No payments yet." }}
+            </td>
+          </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (result()?.meta; as meta) { @if (meta.last_page > 1) {
+  <nav aria-label="Pages" class="flex items-center justify-between px-4 py-3 text-sm sm:px-6">
+    <button type="button" [disabled]="meta.page <= 1 || loading()" (click)="goTo(meta.page - 1)"
+      class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-60 dark:border-gray-700">Previous</button>
+    <span>Page {{ meta.page }} of {{ meta.last_page }}</span>
+    <button type="button" [disabled]="meta.page >= meta.last_page || loading()" (click)="goTo(meta.page + 1)"
+      class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-60 dark:border-gray-700">Next</button>
+  </nav>
+  } }
+</section>

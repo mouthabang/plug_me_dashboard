@@ -72,6 +72,12 @@
               class="rounded-full px-2 py-0.5 text-xs font-medium"
               [class]="verification[provider.verification_status].style"
             >{{ verification[provider.verification_status].label }}</span>
+            <span
+              class="rounded-full px-2 py-0.5 text-xs font-medium"
+              [class]="subscription[provider.subscription.status].style"
+              [title]="subscriptionTitle(provider)"
+              data-testid="subscription"
+            >{{ subscription[provider.subscription.status].label }}</span>
             @if (provider.rating.top_rated) {
             <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" data-testid="top-rated">Top Rated</span>
             }

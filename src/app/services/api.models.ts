@@ -129,6 +129,16 @@ export interface Provider {
   bio: string | null;
   /** How far from home the provider travels, in km. */
   service_radius_km: number;
+  /**
+   * The M50 yearly listing fee (Spec 8). Listed while active, and for 14 days of
+   * grace after the year ends.
+   */
+  subscription: {
+    status: "none" | "active" | "grace" | "expired";
+    renews_at: string | null;
+    grace_ends_at: string | null;
+    listed: boolean;
+  };
   /** Rating count, average, Bayesian-weighted rating and Top Rated (Spec 6). */
   rating: { count: number; average: number | null; weighted: number; top_rated: boolean };
   is_available: boolean;
@@ -168,6 +178,43 @@ export type RefundBookingStatus = "declined" | "expired" | "cancelled";
 
 /** A refund sent through the Mobile Money gateway: waiting for its answer, or refused. */
 export type RefundSendStatus = "pending" | "failed";
+
+export type PaymentPurpose = "booking_fee" | "subscription";
+export type PaymentMethod = "mpesa" | "ecocash";
+export type PaymentStatus = "pending" | "paid" | "failed" | "timed_out" | "refunded";
+
+/** A payment as an admin sees it on the Payments page (GET payments/all). */
+export interface AdminPayment {
+  id: string;
+  purpose: PaymentPurpose;
+  /** In maloti. */
+  amount: number;
+  currency: "LSL";
+  method: PaymentMethod;
+  /** The number that was charged. */
+  phone_number: string;
+  status: PaymentStatus;
+  failure_reason: string | null;
+  /** The gateway's transaction id. */
+  provider_reference: string | null;
+  booking_ref: string | null;
+  user: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    phone_number: string | null;
+    role: string;
+  };
+  refund_status: "pending" | "failed" | null;
+  refunded_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+/** A page of payments, with the money paid and refunded over the whole filter. */
+export interface PaymentsPage extends Page<AdminPayment> {
+  totals: { paid: number; refunded: number };
+}
 
 /** A booking fee to send back to a client, with the Mobile Money number that paid it. */
 export interface RefundDue {

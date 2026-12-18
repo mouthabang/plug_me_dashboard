@@ -59,6 +59,12 @@ export const routes: Routes = [
         title: "Problem Reports",
       },
       {
+        path: "payments",
+        loadComponent: () =>
+          import("./components/payments/payments").then((m) => m.Payments),
+        title: "Payments",
+      },
+      {
         path: "refunds",
         loadComponent: () =>
           import("./components/refunds/refunds").then((m) => m.Refunds),

@@ -20,6 +20,7 @@ describe("Providers", () => {
     reviewed_at: null,
     bio: null,
     service_radius_km: 15,
+    subscription: { status: "none", renews_at: null, grace_ends_at: null, listed: false },
     rating: { count: 0, average: null, weighted: 4.3, top_rated: false },
     is_available: false,
     created_at: "2026-12-14T10:00:00Z",
@@ -156,6 +157,44 @@ describe("Providers", () => {
       reason: "The ID photo is blurry",
     });
   });
+  it("shows each provider's subscription, with when it ends", async () => {
+    const badges = () =>
+      [...fixture.nativeElement.querySelectorAll('[data-testid="subscription"]')] as HTMLElement[];
+    expect(badges().map((el) => el.textContent?.trim())).toEqual(["Not subscribed"]);
+
+    catalog.providers.mockReturnValue(
+      of(
+        page([
+          provider({
+            id: "a",
+            subscription: {
+              status: "grace",
+              renews_at: "2026-12-10T00:00:00Z",
+              grace_ends_at: "2026-12-24T00:00:00Z",
+              listed: true,
+            },
+          }),
+          provider({
+            id: "b",
+            subscription: {
+              status: "expired",
+              renews_at: "2026-10-01T00:00:00Z",
+              grace_ends_at: "2026-10-15T00:00:00Z",
+              listed: false,
+            },
+          }),
+        ]),
+      ),
+    );
+    component.load(1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(badges().map((el) => el.textContent?.trim())).toEqual(["Renewal due", "Subscription expired"]);
+    expect(badges()[0].title).toContain("listed until 24 Dec 2026");
+    expect(badges()[1].title).toContain("Not listed to clients");
+  });
+
   it("shows each provider's rating, and Top Rated only when they qualify (Spec 6.4)", async () => {
     const text = (id: string) =>
       [...fixture.nativeElement.querySelectorAll(`[data-testid="${id}"]`)].map((el) => (el as HTMLElement).textContent?.replace(/\s+/g, " ").trim());

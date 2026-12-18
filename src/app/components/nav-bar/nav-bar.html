@@ -67,21 +67,23 @@
     <!-- Right Side Content -->
     <div class="flex shrink-0 items-center gap-2 sm:gap-3">
       <div class="flex items-center">
-        <!-- Notification Dropdown -->
+        <!-- Needs attention: what admins have to act on, counted by the API -->
         <div class="relative" data-dropdown>
           <button
             type="button"
             (click)="toggleNotifications()"
             [attr.aria-expanded]="notificationsOpen()"
+            aria-controls="attention-menu"
+            [attr.aria-label]="attentionTotal() ? 'Needs attention: ' + attentionTotal() + ' to do' : 'Needs attention'"
             class="relative inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-[10px] border border-gray-300 bg-transparent text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
-            aria-label="Toggle notifications"
           >
-            @if (notifying()) {
+            @if (attentionTotal()) {
             <span
+              data-testid="attention-badge"
               class="absolute inset-e-0 -top-0.5 z-10 flex h-2 w-2 translate-x-1/2 rounded-full bg-orange-400 rtl:-inset-e-1.5"
             >
               <span
-                class="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75"
+                class="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75 motion-reduce:animate-none"
               ></span>
             </span>
             }
@@ -93,6 +95,7 @@
               viewBox="0 0 20 20"
               fill="none"
               class="size-auto!"
+              aria-hidden="true"
             >
               <path
                 d="M9.861 1.876v1.25m0 0a5.625 5.625 0 015.625 5.625v6.041H4.236V8.751a5.625 5.625 0 015.625-5.625zm-1.25 14.166h2.5m-7.917-2.5h13.334"
@@ -106,19 +109,20 @@
 
           @if (notificationsOpen()) {
           <div
+            id="attention-menu"
             class="fixed left-1/2 top-16 z-50 flex w-[calc(100vw-1rem)] max-w-sm -translate-x-1/2 flex-col gap-1 overflow-hidden rounded-lg border border-gray-200 bg-white p-2 md:p-3 shadow-theme-lg outline-none sm:absolute sm:left-auto sm:top-full sm:right-0 sm:mt-2 sm:w-72 md:sm:w-80 sm:max-w-none sm:translate-x-0 sm:rounded-2xl dark:border-gray-800 dark:bg-[#1E2635]"
           >
             <div class="flex items-center justify-between pb-3">
               <h5
                 class="text-title-sm font-semibold text-gray-800 dark:text-gray-200"
               >
-                Notification
+                Needs attention
               </h5>
               <button
                 type="button"
                 (click)="notificationsOpen.set(false)"
                 class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border-none bg-transparent text-gray-700 transition-all hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
-                aria-label="Close notifications"
+                aria-label="Close"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -131,6 +135,7 @@
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   class="size-5"
+                  aria-hidden="true"
                 >
                   <path d="M18 6L6 18M6 6l12 12" />
                 </svg>
@@ -139,226 +144,42 @@
 
             <div class="-mx-3 my-0 h-px bg-gray-100 dark:bg-gray-700"></div>
 
-            <div
-              class="flex custom-scrollbar h-96 flex-col overflow-y-auto pe-2"
-            >
-              <!-- Item 1 -->
-              <a
-                href="javascript:void(0)"
-                class="group/dropdown-menu-item flex items-start gap-3 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-white/5"
-              >
-                <div class="relative flex size-10 shrink-0 select-none">
-                  <img
-                    src="/assets/images/favicon.ico.webp"
-                    alt="Terry Franci"
-                    class="aspect-square size-full rounded-full object-cover"
-                  />
+            @if (attention(); as items) {
+            <ul class="flex flex-col py-1" data-testid="attention-list">
+              @for (item of items; track item.link) {
+              @if (item.count === null) {
+              <li role="alert" class="rounded-lg p-3 text-sm text-red-600 dark:text-red-300">
+                Couldn't count {{ item.label }}.
+              </li>
+              } @else if (item.count > 0) {
+              <li>
+                <a
+                  [routerLink]="item.link"
+                  (click)="notificationsOpen.set(false)"
+                  class="flex items-center justify-between gap-3 rounded-lg p-3 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+                >
+                  <span>{{ item.label }}</span>
                   <span
-                    class="absolute top-0 right-0 z-10 size-2.5 rounded-full bg-green-500 ring-2 ring-white select-none dark:ring-black"
-                  ></span>
-                </div>
-                <span class="block flex-1 text-start">
-                  <span
-                    class="mb-1.5 block space-x-1 text-sm text-gray-500 dark:text-gray-400"
+                    class="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800 dark:bg-orange-500/15 dark:text-orange-200"
+                    >{{ item.count }}</span
                   >
-                    <span class="font-medium text-gray-800 dark:text-white/90"
-                      >Terry Franci</span
-                    >
-                    <span>requests permission to change</span>
-                    <span class="font-medium text-gray-800 dark:text-white/90"
-                      >Project - Nganter App</span
-                    >
-                  </span>
-                  <span
-                    class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400"
-                  >
-                    <span>Project</span>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="size-2 text-gray-400 dark:text-gray-500"
-                    >
-                      <circle cx="12" cy="12" r="1" />
-                    </svg>
-                    <span>5 min ago</span>
-                  </span>
-                </span>
-              </a>
-              <div
-                class="my-0.5 h-px bg-gray-100 last-of-type:hidden dark:bg-gray-700"
-              ></div>
-
-              <!-- Item 2 -->
-              <a
-                href="javascript:void(0)"
-                class="group/dropdown-menu-item flex items-start gap-3 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-white/5"
-              >
-                <div class="relative flex size-10 shrink-0 select-none">
-                  <img
-                    src="/assets/images/favicon.ico.webp"
-                    alt="Alena Franci"
-                    class="aspect-square size-full rounded-full object-cover"
-                  />
-                  <span
-                    class="absolute top-0 right-0 z-10 size-2.5 rounded-full bg-green-500 ring-2 ring-white select-none dark:ring-black"
-                  ></span>
-                </div>
-                <span class="block flex-1 text-start">
-                  <span
-                    class="mb-1.5 block space-x-1 text-sm text-gray-500 dark:text-gray-400"
-                  >
-                    <span class="font-medium text-gray-800 dark:text-white/90"
-                      >Alena Franci</span
-                    >
-                    <span>requests permission to change</span>
-                    <span class="font-medium text-gray-800 dark:text-white/90"
-                      >Project - Nganter App</span
-                    >
-                  </span>
-                  <span
-                    class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400"
-                  >
-                    <span>Project</span>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="size-2 text-gray-400 dark:text-gray-500"
-                    >
-                      <circle cx="12" cy="12" r="1" />
-                    </svg>
-                    <span>8 min ago</span>
-                  </span>
-                </span>
-              </a>
-              <div
-                class="my-0.5 h-px bg-gray-100 last-of-type:hidden dark:bg-gray-700"
-              ></div>
-
-              <!-- Item 3 -->
-              <a
-                href="javascript:void(0)"
-                class="group/dropdown-menu-item flex items-start gap-3 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-white/5"
-              >
-                <div class="relative flex size-10 shrink-0 select-none">
-                  <img
-                    src="/assets/images/favicon.ico.webp"
-                    alt="Jocelyn Kenter"
-                    class="aspect-square size-full rounded-full object-cover"
-                  />
-                  <span
-                    class="absolute top-0 right-0 z-10 size-2.5 rounded-full bg-green-500 ring-2 ring-white select-none dark:ring-black"
-                  ></span>
-                </div>
-                <span class="block flex-1 text-start">
-                  <span
-                    class="mb-1.5 block space-x-1 text-sm text-gray-500 dark:text-gray-400"
-                  >
-                    <span class="font-medium text-gray-800 dark:text-white/90"
-                      >Jocelyn Kenter</span
-                    >
-                    <span>requests permission to change</span>
-                    <span class="font-medium text-gray-800 dark:text-white/90"
-                      >Project - Nganter App</span
-                    >
-                  </span>
-                  <span
-                    class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400"
-                  >
-                    <span>Project</span>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="size-2 text-gray-400 dark:text-gray-500"
-                    >
-                      <circle cx="12" cy="12" r="1" />
-                    </svg>
-                    <span>15 min ago</span>
-                  </span>
-                </span>
-              </a>
-              <div
-                class="my-0.5 h-px bg-gray-100 last-of-type:hidden dark:bg-gray-700"
-              ></div>
-
-              <!-- Item 4 -->
-              <a
-                href="javascript:void(0)"
-                class="group/dropdown-menu-item flex items-start gap-3 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-white/5"
-              >
-                <div class="relative flex size-10 shrink-0 select-none">
-                  <img
-                    src="/assets/images/favicon.ico.webp"
-                    alt="Brandon Philips"
-                    class="aspect-square size-full rounded-full object-cover"
-                  />
-                  <span
-                    class="absolute top-0 right-0 z-10 size-2.5 rounded-full bg-red-500 ring-2 ring-white select-none dark:ring-black"
-                  ></span>
-                </div>
-                <span class="block flex-1 text-start">
-                  <span
-                    class="mb-1.5 block space-x-1 text-sm text-gray-500 dark:text-gray-400"
-                  >
-                    <span class="font-medium text-gray-800 dark:text-white/90"
-                      >Brandon Philips</span
-                    >
-                    <span>requests permission to change</span>
-                    <span class="font-medium text-gray-800 dark:text-white/90"
-                      >Project - Nganter App</span
-                    >
-                  </span>
-                  <span
-                    class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400"
-                  >
-                    <span>Project</span>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="size-2 text-gray-400 dark:text-gray-500"
-                    >
-                      <circle cx="12" cy="12" r="1" />
-                    </svg>
-                    <span>1 hr ago</span>
-                  </span>
-                </span>
-              </a>
+                </a>
+              </li>
+              }
+              }
+            </ul>
+            @if (!attentionTotal() && !attentionFailed()) {
+            <p class="p-3 text-sm text-gray-500 dark:text-gray-400">
+              Nothing needs your attention.
+            </p>
+            }
+            } @else {
+            <div class="animate-pulse space-y-2 py-2" aria-label="Loading">
+              @for (row of [1, 2, 3]; track $index) {
+              <div class="h-9 rounded-lg bg-gray-100 dark:bg-gray-800"></div>
+              }
             </div>
-
-            <a
-              href="index.html"
-              (click)="notificationsOpen.set(false)"
-              class="mt-3 inline-flex h-10 w-full items-center justify-center rounded-[10px] border border-gray-300 bg-transparent px-4 py-2.5 text-sm font-medium text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
-            >
-              View All Notifications
-            </a>
+            }
           </div>
           }
         </div>

@@ -66,6 +66,16 @@ describe("Refunds", () => {
     ).toBeTruthy();
   });
 
+  it("moves keyboard focus to the confirmation's yes button", async () => {
+    document.body.appendChild(fixture.nativeElement);
+    await click("Send refund");
+    expect(document.activeElement?.textContent?.trim()).toBe("Yes, send it");
+    await click("Cancel");
+    await click("Mark as sent by hand");
+    expect(document.activeElement?.textContent?.trim()).toBe("Yes, I sent it");
+    fixture.nativeElement.remove();
+  });
+
   it("sends a fee through the gateway only after a confirmation, then reloads", async () => {
     api.send.mockReturnValue(of({ ...fee, refund_status: "pending" }));
     await click("Send refund");
@@ -190,7 +200,7 @@ describe("Refunds", () => {
     api.list.mockReturnValue(of([]));
     await click("Yes, I sent it");
     expect(api.markRefunded).toHaveBeenCalledWith("p1");
-    expect(toast.success).toHaveBeenCalledWith("M15 for PM-2041 marked as sent back");
+    expect(toast.success).toHaveBeenCalledWith("M15.00 for PM-2041 marked as sent back");
     expect(text()).toContain("Nothing is waiting");
   });
 

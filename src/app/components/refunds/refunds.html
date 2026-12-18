@@ -49,10 +49,11 @@
           </td>
           <td class="px-2 md:px-4 py-3 text-right whitespace-nowrap">
             @if (isConfirming(fee, "send")) {
-            <p class="mb-2 text-xs text-gray-700 dark:text-gray-300">
+            <p class="mb-2 text-xs text-gray-700 dark:text-gray-300" role="status">
               Send {{ amount(fee) }} back to {{ fee.phone_number }} by {{ method(fee) }}?
             </p>
             <button
+              #confirmYes
               type="button"
               (click)="send(fee)"
               [disabled]="sending() !== null"
@@ -69,10 +70,11 @@
               Cancel
             </button>
             } @else if (isConfirming(fee, "mark")) {
-            <p class="mb-2 text-xs text-gray-700 dark:text-gray-300">
+            <p class="mb-2 text-xs text-gray-700 dark:text-gray-300" role="status">
               Did {{ amount(fee) }} reach {{ fee.phone_number }} outside PlugMe?
             </p>
             <button
+              #confirmYes
               type="button"
               (click)="markSent(fee)"
               [disabled]="sending() !== null"

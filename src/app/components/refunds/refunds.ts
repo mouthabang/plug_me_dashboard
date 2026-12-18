@@ -1,5 +1,13 @@
 import { DatePipe } from "@angular/common";
-import { Component, OnInit, inject, signal } from "@angular/core";
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from "@angular/core";
 import { apiErrorMessage } from "../../services/api-error";
 import { RefundBookingStatus, RefundDue } from "../../services/api.models";
 import { RefundsApi } from "../../services/refunds-api";
@@ -32,12 +40,21 @@ export type RefundAction = "send" | "mark";
 export class Refunds implements OnInit {
   private readonly api = inject(RefundsApi);
   private readonly toast = inject(ToastService);
+  /** The confirm's "Yes" button. Focused when it opens, so keyboard users land on it. */
+  private readonly confirmYes =
+    viewChild<ElementRef<HTMLButtonElement>>("confirmYes");
+
+  constructor() {
+    effect(() => this.confirmYes()?.nativeElement.focus());
+  }
 
   readonly due = signal<RefundDue[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   /** The fee and action waiting for a second click to confirm. */
-  readonly confirming = signal<{ id: string; action: RefundAction } | null>(null);
+  readonly confirming = signal<{ id: string; action: RefundAction } | null>(
+    null,
+  );
   /** The fee with a request in flight. Every action waits for it, so nothing is sent twice. */
   readonly sending = signal<string | null>(null);
 
@@ -93,7 +110,8 @@ export class Refunds implements OnInit {
         this.confirming.set(null);
         if (result?.refund_status === "failed") {
           this.toast.error(
-            result.refund_failure_reason ?? `The refund for ${fee.booking_ref} was not sent`,
+            result.refund_failure_reason ??
+              `The refund for ${fee.booking_ref} was not sent`,
           );
         } else {
           this.toast.success(
@@ -119,7 +137,9 @@ export class Refunds implements OnInit {
       next: () => {
         this.sending.set(null);
         this.confirming.set(null);
-        this.toast.success(`M${fee.amount} for ${fee.booking_ref} marked as sent back`);
+        this.toast.success(
+          `${this.amount(fee)} for ${fee.booking_ref} marked as sent back`,
+        );
         this.load();
       },
       error: (error: unknown) => {

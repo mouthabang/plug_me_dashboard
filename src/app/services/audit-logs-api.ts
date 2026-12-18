@@ -28,4 +28,9 @@ export class AuditLogsApi {
     }
     return this.http.get<Page<AuditLog>>(this.url, { params });
   }
+
+  /** Every action recorded so far, by name: what the logs can be filtered by. */
+  actions(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.url}/actions`);
+  }
 }

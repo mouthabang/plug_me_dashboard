@@ -15,7 +15,7 @@ import { AuditLogsApi } from "../../services/audit-logs-api";
 
 const PAGE_SIZE = 25;
 
-/** What each action the API records means, in words. */
+/** What each action the API records means, in words. Others show as the API names them. */
 export const ACTION_LABELS: Record<string, string> = {
   "auth.login": "Signed in",
   "auth.logout": "Signed out",
@@ -32,6 +32,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "providers.create": "Created a provider record",
   "providers.update": "Updated a provider record",
   "providers.delete": "Deleted a provider record",
+  "providers.verify": "Approved or rejected a provider",
   "categories.create": "Created a category",
   "categories.update": "Updated a category",
   "categories.delete": "Deleted a category",
@@ -39,6 +40,9 @@ export const ACTION_LABELS: Record<string, string> = {
   "services.update": "Updated a service",
   "services.delete": "Deleted a service",
   "reports.resolve": "Resolved a problem report",
+  "payments.refund": "Marked a booking fee as sent back",
+  "payments.refund_send": "Sent a booking fee back",
+  "ranking_settings.update": "Updated the ranking settings",
   // Entries recorded before client_profiles was renamed to clients.
   "client_profiles.create": "Created a client profile",
   "client_profiles.update": "Updated a client profile",
@@ -56,10 +60,10 @@ export const ACTION_LABELS: Record<string, string> = {
 export class AuditLogs implements OnInit, OnDestroy {
   private readonly api = inject(AuditLogsApi);
 
-  readonly actions = Object.entries(ACTION_LABELS).map(([value, label]) => ({
-    value,
-    label,
-  }));
+  /** The actions the API has recorded, for the filter; empty until loaded. */
+  readonly actions = signal<{ value: string; label: string }[]>([]);
+  /** Set when the actions couldn't be loaded: the filter is then left out. */
+  readonly actionsError = signal(false);
 
   readonly result = signal<Page<AuditLog> | null>(null);
   readonly loading = signal(true);
@@ -80,6 +84,15 @@ export class AuditLogs implements OnInit, OnDestroy {
   private readonly subscriptions = new Subscription();
 
   ngOnInit(): void {
+    this.api.actions().subscribe({
+      next: (actions) =>
+        this.actions.set(
+          actions
+            .map((value) => ({ value, label: ACTION_LABELS[value] ?? value }))
+            .sort((a, b) => a.label.localeCompare(b.label)),
+        ),
+      error: () => this.actionsError.set(true),
+    });
     this.subscriptions.add(
       this.typed.pipe(debounceTime(300)).subscribe(() => this.goTo(1)),
     );

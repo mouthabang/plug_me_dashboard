@@ -123,6 +123,7 @@ export class Providers implements OnInit, OnDestroy {
   readonly availableUsers = signal<User[] | null>(null);
   readonly selectedUserCategory = signal<string>("");
   readonly selectedServices = signal<Set<string>>(new Set());
+  /** The provider whose services are being picked, and their category. */
   readonly editingServices = signal<{ id: string; providerId: string } | null>(null);
   readonly editingServicesSaving = signal(false);
   readonly editingServicesError = signal<string | null>(null);
@@ -150,14 +151,9 @@ export class Providers implements OnInit, OnDestroy {
       nonNullable: true,
       validators: [Validators.required, Validators.min(0), Validators.max(80)],
     }),
-    home_lat: new FormControl(-29.61, {
-      nonNullable: true,
-      validators: Validators.required,
-    }),
-    home_lng: new FormControl(28.26, {
-      nonNullable: true,
-      validators: Validators.required,
-    }),
+    // Set by picking a home location: there is no default place.
+    home_lat: new FormControl<number | null>(null, Validators.required),
+    home_lng: new FormControl<number | null>(null, Validators.required),
   });
 
   readonly verification = VERIFICATION;
@@ -171,6 +167,19 @@ export class Providers implements OnInit, OnDestroy {
       map.set(service.category_id, [...(map.get(service.category_id) ?? []), service]);
     }
     return map;
+  });
+
+  /**
+   * What the services dialog offers: the enabled services of the provider's category,
+   * and any disabled one they still have, so that saving never drops it unseen.
+   */
+  readonly editServiceChoices = computed(() => {
+    const edit = this.editingServices();
+    if (!edit) return [];
+    const current = this.currentProviderServices();
+    return (this.services() ?? []).filter(
+      (s) => s.category_id === edit.id && (s.is_active || current.has(s.id)),
+    );
   });
 
   /** Only meaningful on the unfiltered list, which counts every record. */
@@ -270,9 +279,11 @@ export class Providers implements OnInit, OnDestroy {
         );
         this.editing.set(null);
         this.saving.set(false);
+        // The API drops the services of the old category: pick the new ones next.
         this.toast.success(
-          `${updated.user.first_name} ${updated.user.last_name} now works in ${updated.category.name}.`,
+          `${updated.user.first_name} ${updated.user.last_name} now works in ${updated.category.name}. Pick the services they offer.`,
         );
+        this.openEditServices(updated);
       },
       error: (error: unknown) => {
         this.saving.set(false);
@@ -297,8 +308,8 @@ export class Providers implements OnInit, OnDestroy {
       user_id: "",
       category_id: "",
       experience_years: 0,
-      home_lat: -29.61,
-      home_lng: 28.26,
+      home_lat: null,
+      home_lng: null,
     });
     this.loadUsersWithoutProviders();
     this.creating.set(true);
@@ -353,11 +364,12 @@ export class Providers implements OnInit, OnDestroy {
   clearCreateLocation(): void {
     this.selectedCreateLocation.set(null);
     this.createLocationQuery.set("");
+    this.createForm.patchValue({ home_lat: null, home_lng: null });
   }
 
+  /** Opens the services dialog with the services the provider offers now. */
   openEditServices(provider: Provider): void {
-    // Fetch current services for this provider
-    this.currentProviderServices.set(new Set()); // TODO: fetch from API if needed
+    this.currentProviderServices.set(new Set(provider.services.map((s) => s.id)));
     this.editingServices.set({ id: provider.category_id, providerId: provider.id });
     this.editingServicesError.set(null);
   }
@@ -437,8 +449,9 @@ export class Providers implements OnInit, OnDestroy {
       user_id: value.user_id,
       category_id: value.category_id,
       experience_years: value.experience_years,
-      home_lat: value.home_lat,
-      home_lng: value.home_lng,
+      // Required, so set once the form is valid.
+      home_lat: value.home_lat!,
+      home_lng: value.home_lng!,
       service_ids: Array.from(this.selectedServices()),
     };
 

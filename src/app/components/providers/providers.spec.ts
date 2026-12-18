@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { of } from "rxjs";
-import { Page, Provider, ProviderDocument } from "../../services/api.models";
+import { OfferedService, Page, Provider, ProviderDocument } from "../../services/api.models";
 import { CatalogApi } from "../../services/catalog-api";
 import { ToastService } from "../../services/toast";
 import { UsersApi } from "../../services/users-api";
@@ -32,6 +32,7 @@ describe("Providers", () => {
       profile_picture: null,
     },
     category: { id: "c", name: "Plumbing" },
+    services: [{ id: "s1", name: "Leak repair" }],
     ...changes,
   });
   const page = (data: Provider[]): Page<Provider> => ({
@@ -46,10 +47,20 @@ describe("Providers", () => {
     created_at: "2026-12-14T10:00:00Z",
   };
 
+  const service = (id: string, category_id: string, is_active = true): OfferedService => ({
+    id,
+    category_id,
+    name: `Service ${id}`,
+    description: null,
+    is_active,
+  });
+
   const catalog = {
     categories: vi.fn(() => of([])),
-    services: vi.fn(() => of([])),
+    services: vi.fn(() => of([] as OfferedService[])),
     providers: vi.fn(),
+    setProviderCategory: vi.fn(),
+    updateProviderServices: vi.fn(),
     providerDocuments: vi.fn(),
     providerDocumentFile: vi.fn(() => of(new Blob(["x"], { type: "image/webp" }))),
     decideVerification: vi.fn(),
@@ -70,7 +81,10 @@ describe("Providers", () => {
       imports: [Providers],
       providers: [
         { provide: CatalogApi, useValue: catalog },
-        { provide: UsersApi, useValue: { list: () => of(page([])) } },
+        {
+          provide: UsersApi,
+          useValue: { list: () => of(page([])), listProvidersWithoutRecords: () => of([]) },
+        },
         { provide: ToastService, useValue: toast },
       ],
     }).compileComponents();
@@ -157,5 +171,83 @@ describe("Providers", () => {
 
     expect(text("provider-rating")).toEqual(["4.9★ from 17 ratings (weighted 4.70)"]);
     expect(text("top-rated")).toEqual(["Top Rated"]);
+  });
+
+  it("shows the services the provider offers, not every service of the category", async () => {
+    catalog.providers.mockReturnValue(
+      of(page([provider({ services: [{ id: "s2", name: "Geyser fitting" }] })])),
+    );
+    component.load(1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain("Geyser fitting");
+    expect(text).not.toContain("Leak repair");
+  });
+
+  it("says when a provider offers no services", async () => {
+    catalog.providers.mockReturnValue(of(page([provider({ services: [] })])));
+    component.load(1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain("no services yet");
+  });
+
+  it("opens the services dialog on the provider's own services, and only their category's", () => {
+    catalog.services.mockReturnValue(
+      of([service("s1", "c"), service("s3", "c"), service("s4", "c", false), service("x", "other")]),
+    );
+    component.ngOnInit();
+
+    component.openEditServices(provider());
+
+    expect([...component.currentProviderServices()]).toEqual(["s1"]);
+    // Disabled s4 is left out: the provider doesn't have it.
+    expect(component.editServiceChoices().map((s) => s.id)).toEqual(["s1", "s3"]);
+  });
+
+  it("keeps a disabled service the provider still has in the dialog", () => {
+    catalog.services.mockReturnValue(of([service("s1", "c", false), service("s3", "c")]));
+    component.ngOnInit();
+
+    component.openEditServices(provider());
+
+    expect(component.editServiceChoices().map((s) => s.id)).toEqual(["s1", "s3"]);
+  });
+
+  it("saves the picked services", () => {
+    catalog.updateProviderServices.mockReturnValue(
+      of(provider({ services: [{ id: "s3", name: "Service s3" }] })),
+    );
+    component.openEditServices(provider());
+    component.toggleEditService("s1");
+    component.toggleEditService("s3");
+    component.saveEditServices();
+
+    expect(catalog.updateProviderServices).toHaveBeenCalledWith("p", ["s3"]);
+    expect(component.editingServices()).toBeNull();
+    expect(component.result()?.data[0].services).toEqual([{ id: "s3", name: "Service s3" }]);
+  });
+
+  it("asks for the new services after a move to another category", () => {
+    catalog.setProviderCategory.mockReturnValue(
+      of(provider({ category_id: "c2", category: { id: "c2", name: "Electrical" }, services: [] })),
+    );
+    component.startEditing(provider());
+    component.pick("c2");
+    component.save(provider());
+
+    expect(catalog.setProviderCategory).toHaveBeenCalledWith("p", "c2");
+    expect(component.editingServices()).toEqual({ id: "c2", providerId: "p" });
+    expect(component.currentProviderServices().size).toBe(0);
+  });
+
+  it("has no home location until one is picked", () => {
+    component.openCreate();
+    expect(component.createForm.controls.home_lat.value).toBeNull();
+    expect(component.createForm.controls.home_lng.value).toBeNull();
+    expect(component.createForm.controls.home_lat.valid).toBe(false);
   });
 });

@@ -152,6 +152,8 @@ export interface Provider {
     profile_picture: string | null;
   };
   category: { id: string; name: string };
+  /** The services the provider offers, by name. */
+  services: { id: string; name: string }[];
 }
 
 export type ReportStatus = "open" | "resolved";

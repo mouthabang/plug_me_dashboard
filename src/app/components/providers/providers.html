@@ -54,7 +54,7 @@
   @if (page.data.length) {
   <ul class="divide-y divide-gray-100 dark:divide-gray-800">
     @for (provider of page.data; track provider.id) {
-    @let offered = servicesOf(provider.category_id);
+    @let offered = provider.services;
     @let edit = editing()?.id === provider.id ? editing() : null;
     <li class="px-4 py-4 sm:px-6">
       <div class="flex items-start gap-4">
@@ -106,9 +106,7 @@
             @if (isDisabled(provider.category_id)) {
             <span class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-400">Category disabled</span>
             }
-            @if (services() === null) {
-            <!-- Services still loading: say nothing rather than "none". -->
-            } @else if (offered.length) {
+            @if (offered.length) {
             <span class="text-gray-400 dark:text-gray-500"> &middot; </span>
             @for (service of offered.slice(0, servicesShown); track service.id; let last = $last) {
             <span>{{ service.name }}</span>@if (!last) {<span>, </span>}
@@ -172,9 +170,9 @@
           }
         </select>
 
-        <p class="mt-4 text-sm font-medium text-gray-900 dark:text-white">Services they'll offer</p>
+        <p class="mt-4 text-sm font-medium text-gray-900 dark:text-white">Services in this category</p>
         <p class="text-xs text-gray-500 dark:text-gray-400">
-          Services come from the category. Change them on the Categories page.
+          A move drops the services of their old category. You pick their new ones next.
         </p>
         @if (preview.length) {
         <ul class="mt-2 flex flex-wrap gap-1.5">
@@ -475,8 +473,10 @@
             <p class="text-sm font-medium text-gray-900 dark:text-white">Select Services <span class="text-red-600">*</span></p>
             <span class="text-xs text-gray-500">({{ currentProviderServices().size }} selected)</span>
           </div>
-          @let categoryServices = services() ? services()!.filter((s) => s.is_active) : [];
-          @if (categoryServices.length) {
+          @let categoryServices = editServiceChoices();
+          @if (services() === null) {
+          <p class="text-sm text-gray-600 dark:text-gray-400">Loading services…</p>
+          } @else if (categoryServices.length) {
           <div class="max-h-64 overflow-y-auto space-y-2">
             @for (service of categoryServices; track service.id) {
             <label class="flex items-start p-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition has-[:checked]:bg-blue-100 dark:has-[:checked]:bg-blue-900/30">
@@ -487,7 +487,12 @@
                 class="w-4 h-4 mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
               <div class="ml-2 flex-1">
-                <p class="font-medium text-sm text-gray-900 dark:text-white">{{ service.name }}</p>
+                <p class="font-medium text-sm text-gray-900 dark:text-white">
+                  {{ service.name }}
+                  @if (!service.is_active) {
+                  <span class="ml-1 text-xs font-normal text-gray-500">(disabled)</span>
+                  }
+                </p>
                 @if (service.description) {
                 <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{{ service.description }}</p>
                 }
@@ -496,7 +501,7 @@
             }
           </div>
           } @else {
-          <p class="text-sm text-gray-600 dark:text-gray-400">No services available.</p>
+          <p class="text-sm text-gray-600 dark:text-gray-400">This category has no services yet. Add them on the Categories page.</p>
           }
         </div>
       </div>

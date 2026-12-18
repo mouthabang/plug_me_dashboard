@@ -1,18 +1,11 @@
-import { AfterViewInit, Component, inject, signal } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { FormsModule, NgForm } from "@angular/forms";
 import { apiErrorMessage } from "../../services/api-error";
 import { OtpChallenge } from "../../services/api.models";
 import { Auth } from "../../services/auth";
 import { ToastService } from "../../services/toast";
-import { environment } from "../../../environments/environment";
 import { ForgotPassword } from "./forgot-password/forgot-password";
-
-declare const google: any;
-
-// GSI warns if initialize() runs more than once per page, so it is shared by every LogIn instance.
-let googleInitialized = false;
-let onGoogleCredential: () => void = () => {};
 
 @Component({
   imports: [FormsModule, ForgotPassword],
@@ -20,7 +13,8 @@ let onGoogleCredential: () => void = () => {};
   styleUrl: "./log-in.scss",
   templateUrl: "./log-in.html",
 })
-export class LogIn implements AfterViewInit {
+/** Admins sign in with their email or phone number and password: the API has no other way. */
+export class LogIn {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -53,40 +47,6 @@ export class LogIn implements AfterViewInit {
     { name: "Public services", color: "#64b5f6" },
   ];
 
-  ngAfterViewInit() {
-    // The API has no Google sign-in yet. The token must never be logged.
-    onGoogleCredential = () => this.notAvailable("Signing in with Google");
-
-    if (typeof google !== "undefined") {
-      this.renderGoogleButton();
-    } else {
-      document
-        .getElementById("gsi-client")
-        ?.addEventListener("load", () => this.renderGoogleButton(), { once: true });
-    }
-  }
-
-  private renderGoogleButton(): void {
-    const container = document.getElementById("google-btn");
-    if (!container) return;
-
-    if (!googleInitialized) {
-      google.accounts.id.initialize({
-        client_id: environment.googleClientId,
-        callback: () => onGoogleCredential(),
-        auto_select: false,
-      });
-      googleInitialized = true;
-    }
-
-    google.accounts.id.renderButton(container, {
-      theme: "outline",
-      size: "large",
-      // Google caps the width at 400px.
-      width: Math.min(container.clientWidth || 400, 400),
-    });
-  }
-
   startReset(): void {
     this.error.set(null);
     this.notice.set(null);
@@ -98,11 +58,6 @@ export class LogIn implements AfterViewInit {
     this.password.set("");
     this.error.set(null);
     this.notice.set(message);
-  }
-
-  notAvailable(feature: string): void {
-    this.notice.set(null);
-    this.error.set(`${feature} isn't available yet.`);
   }
 
   togglePassword(): void {

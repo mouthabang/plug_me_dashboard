@@ -80,7 +80,7 @@
       />
       }
 
-      <!-- Hidden rather than removed: the Google button renders into it once. -->
+      <!-- Hidden rather than removed while resetting: what was typed stays. -->
       <div [class.hidden]="resetting()">
         <!-- Messages take the heading's place, so the form never moves. -->
         <div class="relative mb-8">
@@ -282,28 +282,6 @@
           </button>
         </form>
         }
-
-        <div [class.hidden]="challenge()">
-          <div class="my-7 flex items-center gap-4 text-xs font-medium tracking-wide text-gray-400 uppercase">
-            <span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span>
-            or continue with
-            <span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span>
-          </div>
-
-          <div class="grid grid-cols-1 gap-3">
-            <div id="google-btn" class="flex min-h-10 justify-center overflow-hidden"></div>
-            <button
-              type="button"
-              (click)="notAvailable('Signing in with X')"
-              class="inline-flex h-10 items-center justify-center gap-2.5 rounded-[4px] border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:hover:bg-white/5"
-            >
-              <svg width="16" height="16" viewBox="0 0 21 20" class="fill-current" aria-hidden="true">
-                <path d="M15.6705 1.875H18.4272L12.4047 8.75833L19.4897 18.125H13.9422L9.59717 12.4442L4.62554 18.125H1.86721L8.30887 10.7625L1.51221 1.875H7.20054L11.128 7.0675L15.6705 1.875ZM14.703 16.475H16.2305L6.37054 3.43833H4.73137L14.703 16.475Z" />
-              </svg>
-              Sign in with X
-            </button>
-          </div>
-        </div>
       </div>
 
       <p class="mt-8 text-center text-xs text-gray-400 lg:hidden">

@@ -21,4 +21,14 @@ describe("LogIn", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  it("offers only the sign-in the API has: no Google or X buttons", () => {
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector("#google-btn")).toBeNull();
+    expect(page.textContent).not.toContain("Sign in with X");
+    expect(page.textContent).not.toContain("or continue with");
+    expect(page.querySelector('button[type="submit"]')?.textContent).toContain("Sign in");
+  });
 });

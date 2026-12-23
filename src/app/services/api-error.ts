@@ -9,7 +9,7 @@ export class NotAdminError extends Error {
 export function apiErrorMessage(error: unknown): string {
   if (error instanceof NotAdminError) return error.message;
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 0) return "Could not reach the PlugMe API.";
+    if (error.status === 0) return "Could not reach the Plug Me API.";
     // One message, or a list of them when validation fails.
     const message: unknown = error.error?.message;
     if (Array.isArray(message) && message.length > 0) return message.join(", ");

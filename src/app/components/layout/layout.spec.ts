@@ -21,4 +21,19 @@ describe("Layout", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  it("moves focus to the content without leaving the page", () => {
+    document.body.appendChild(fixture.nativeElement);
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="#main-content"]');
+    const scroll = vi.fn();
+    // jsdom has no scrollIntoView.
+    fixture.nativeElement.querySelector("main").scrollIntoView = scroll;
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+    link.dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(document.activeElement?.id).toBe("main-content");
+    expect(scroll).toHaveBeenCalled();
+  });
 });

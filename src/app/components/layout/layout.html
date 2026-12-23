@@ -1,8 +1,16 @@
+<!-- Focus is moved here: with <base href="/">, following "#main-content" would reload the app. -->
+<a
+  href="#main-content"
+  class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-99999 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-medium focus:text-[#00387b] focus:shadow-lg focus:outline-2 focus:outline-[#00387b]"
+  (click)="$event.preventDefault(); main.focus(); main.scrollIntoView()"
+>
+  Skip to the main content
+</a>
 <div class="flex h-screen overflow-hidden">
   <app-side-bar />
   <div class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
     <app-nav-bar />
-    <main id="main-content" class="flex-1 p-3 sm:p-4 md:p-6 lg:p-8">
+    <main #main id="main-content" tabindex="-1" class="flex-1 outline-none p-3 sm:p-4 md:p-6 lg:p-8">
       <router-outlet />
     </main>
   </div>

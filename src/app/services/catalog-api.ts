@@ -57,14 +57,23 @@ export class CatalogApi {
     return this.http.patch<OfferedService>(`${this.api}services/${id}`, change);
   }
 
-  /** Providers, the newest first; only those with a verification status, if given. */
+  /**
+   * Providers, the newest first; only those with a verification status, or who did or didn't
+   * send their ID, if given.
+   */
   providers(
     page: number,
     limit: number,
     status?: VerificationStatus,
+    hasId?: boolean,
   ): Observable<Page<Provider>> {
     return this.http.get<Page<Provider>>(`${this.api}providers`, {
-      params: status ? { page, limit, verification_status: status } : { page, limit },
+      params: {
+        page,
+        limit,
+        ...(status && { verification_status: status }),
+        ...(hasId !== undefined && { has_id_document: hasId }),
+      },
     });
   }
 

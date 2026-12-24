@@ -67,7 +67,7 @@ export class NavBar implements OnInit {
     const count = (counted: Observable<number>) =>
       counted.pipe(catchError(() => of(null)));
     forkJoin([
-      count(this.catalog.providers(1, 1, "pending").pipe(map((page) => page.meta.total))),
+      count(this.catalog.providers(1, 1, "pending", true).pipe(map((page) => page.meta.total))),
       count(this.reports.list({ page: 1, limit: 1, status: "open" }).pipe(map((page) => page.meta.total))),
       count(this.refunds.list().pipe(map((due) => due.filter((fee) => !fee.refunded).length))),
     ]).subscribe(([providers, reports, refunds]) =>

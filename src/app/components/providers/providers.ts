@@ -62,15 +62,28 @@ const VERIFICATION: Record<VerificationStatus, { label: string; style: string }>
   },
 };
 
-/** Which providers the list shows. Pending first: they're waiting for a review. */
-export type ProviderFilter = VerificationStatus | "all";
+/**
+ * Which providers the list shows. Pending first: they're waiting for a review. Those who
+ * haven't sent their ID are pending too, but there is nothing to review yet.
+ */
+export type ProviderFilter = VerificationStatus | "no_id" | "all";
 
 const FILTERS: { value: ProviderFilter; label: string }[] = [
   { value: "pending", label: "Pending review" },
+  { value: "no_id", label: "No ID yet" },
   { value: "rejected", label: "Rejected" },
   { value: "verified", label: "Verified" },
   { value: "all", label: "All" },
 ];
+
+/** The verification status that each filter asks for, and whether the ID was sent. */
+const QUERY: Record<ProviderFilter, [VerificationStatus?, boolean?]> = {
+  pending: ["pending", true],
+  no_id: ["pending", false],
+  rejected: ["rejected"],
+  verified: ["verified"],
+  all: [],
+};
 
 const DOCUMENT_LABELS: Record<ProviderDocument["kind"], string> = {
   id_document: "ID or passport",
@@ -266,7 +279,7 @@ export class Providers implements OnInit, OnDestroy {
   }
 
   private countPending(): void {
-    this.catalog.providers(1, 1, "pending").subscribe({
+    this.catalog.providers(1, 1, "pending", true).subscribe({
       next: (page) => this.pendingCount.set(page.meta.total),
       error: () => this.pendingCount.set(null),
     });
@@ -276,7 +289,8 @@ export class Providers implements OnInit, OnDestroy {
     this.error.set(null);
     this.editing.set(null);
     const filter = this.filter();
-    this.catalog.providers(page, PAGE_SIZE, filter === "all" ? undefined : filter).subscribe({
+    const [status, hasId] = QUERY[filter];
+    this.catalog.providers(page, PAGE_SIZE, status, hasId).subscribe({
       next: (result) => {
         this.result.set(result);
         this.page.set(page);

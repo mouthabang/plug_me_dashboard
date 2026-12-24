@@ -240,6 +240,9 @@
     <p class="text-sm font-medium text-gray-900 dark:text-white">No providers waiting for review</p>
     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Providers show up here once they submit their documents in the app.</p>
     }
+    @case ('no_id') {
+    <p class="text-sm font-medium text-gray-900 dark:text-white">Every provider has sent their ID</p>
+    }
     @case ('rejected') {
     <p class="text-sm font-medium text-gray-900 dark:text-white">No rejected providers</p>
     }
@@ -587,13 +590,27 @@
         <div class="grid gap-4 sm:grid-cols-2">
           @for (document of documents; track document.id) {
           <figure class="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
-            <div class="grid aspect-[4/3] place-items-center bg-gray-50 dark:bg-white/3">
+            <!-- Above the picture: a tall one would push it out of sight. -->
+            @if (document.check_result === 'name_not_found') {
+            <p class="border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+              We couldn't read the name {{ provider.user.first_name }} {{ provider.user.last_name }} on this document. Compare it before you approve.
+            </p>
+            } @else if (document.check_result === 'not_checked') {
+            <p class="border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+              Not checked automatically. Make sure it is the right document.
+            </p>
+            } @else if (document.check_result === 'passed') {
+            <p class="border-b border-gray-200 px-3 py-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+              The account's name is on it. Check that the document is real.
+            </p>
+            }
+            <div class="relative grid aspect-[4/3] place-items-center overflow-hidden bg-gray-50 dark:bg-white/3">
               @if (document.failed) {
               <p class="p-4 text-sm text-red-600 dark:text-red-300">The file could not be loaded.</p>
               } @else if (!document.url) {
               <div class="h-full w-full animate-pulse bg-gray-200 dark:bg-gray-800" aria-label="Loading file"></div>
               } @else if (document.content_type.startsWith('image/')) {
-              <a [href]="document.url" target="_blank" rel="noopener" class="block h-full w-full">
+              <a [href]="document.url" target="_blank" rel="noopener" class="absolute inset-0">
                 <img [src]="document.url" [alt]="documentLabels[document.kind] + ' of ' + provider.user.first_name" class="h-full w-full object-contain" />
               </a>
               } @else {
@@ -608,19 +625,6 @@
               <span class="font-medium text-gray-900 dark:text-white">{{ documentLabels[document.kind] }}</span>
               <span class="text-xs text-gray-500 dark:text-gray-400">{{ document.created_at | date: "d MMM y, HH:mm" }}</span>
             </figcaption>
-            @if (document.check_result === 'name_not_found') {
-            <p class="border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
-              We couldn't read the name {{ provider.user.first_name }} {{ provider.user.last_name }} on this document. Compare it before you approve.
-            </p>
-            } @else if (document.check_result === 'not_checked') {
-            <p class="border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
-              Not checked automatically. Make sure it is the right document.
-            </p>
-            } @else if (document.check_result === 'passed') {
-            <p class="border-t border-gray-200 px-3 py-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
-              The account's name is on it. Check that the document is real.
-            </p>
-            }
           </figure>
           }
         </div>

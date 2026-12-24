@@ -55,7 +55,7 @@ describe("NavBar", () => {
   it("counts what needs an admin from the API", async () => {
     await create();
 
-    expect(catalog.providers).toHaveBeenCalledWith(1, 1, "pending");
+    expect(catalog.providers).toHaveBeenCalledWith(1, 1, "pending", true);
     expect(reports.list).toHaveBeenCalledWith({ page: 1, limit: 1, status: "open" });
     expect(refunds.list).toHaveBeenCalled();
     expect(component.attention()?.map((item) => item.count)).toEqual([2, 1, 3]);

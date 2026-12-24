@@ -97,14 +97,19 @@ describe("Providers", () => {
   });
 
   it("opens on the providers waiting for review, with their count", () => {
-    expect(catalog.providers).toHaveBeenCalledWith(1, 10, "pending");
+    expect(catalog.providers).toHaveBeenCalledWith(1, 10, "pending", true);
     expect(component.pendingCount()).toBe(1);
     expect(fixture.nativeElement.querySelector('[data-testid="pending-count"]')?.textContent).toContain("1");
   });
 
   it("lists every provider with the All filter", () => {
     component.setFilter("all");
-    expect(catalog.providers).toHaveBeenLastCalledWith(1, 10, undefined);
+    expect(catalog.providers).toHaveBeenLastCalledWith(1, 10, undefined, undefined);
+  });
+
+  it("keeps providers without an ID apart: there is nothing to review yet", () => {
+    component.setFilter("no_id");
+    expect(catalog.providers).toHaveBeenLastCalledWith(1, 10, "pending", false);
   });
 
   it("has no verification field when creating a provider", () => {
@@ -141,7 +146,7 @@ describe("Providers", () => {
     expect(catalog.decideVerification).toHaveBeenCalledWith("p", { status: "verified" });
     expect(toast.success).toHaveBeenCalled();
     expect(component.reviewing()).toBeNull();
-    expect(catalog.providers).toHaveBeenCalledWith(1, 1, "pending");
+    expect(catalog.providers).toHaveBeenCalledWith(1, 1, "pending", true);
   });
 
   it("needs a reason of at least 5 characters to reject", () => {

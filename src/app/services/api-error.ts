@@ -5,6 +5,11 @@ export class NotAdminError extends Error {
   override readonly name = "NotAdminError";
 }
 
+/** Signing in is locked for a while, after too many wrong passwords or codes. */
+export function isAccountLocked(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.error?.code === "account_locked";
+}
+
 /** A message to show the user for a failed API call. */
 export function apiErrorMessage(error: unknown): string {
   if (error instanceof NotAdminError) return error.message;

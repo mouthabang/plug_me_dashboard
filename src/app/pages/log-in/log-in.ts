@@ -1,9 +1,10 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { FormsModule, NgForm } from "@angular/forms";
 import { apiErrorMessage } from "../../services/api-error";
 import { OtpChallenge } from "../../services/api.models";
 import { Auth } from "../../services/auth";
+import { CodeWait, RetryWait, blockedMessage } from "../../services/retry-wait";
 import { ToastService } from "../../services/toast";
 import { ForgotPassword } from "./forgot-password/forgot-password";
 
@@ -35,6 +36,25 @@ export class LogIn {
 
   readonly resetting = signal(false);
 
+  private readonly waits = inject(RetryWait);
+  readonly codeWait = new CodeWait(this.waits, this.challenge);
+  /** Each account has its own wait: another one can be tried meanwhile. */
+  private readonly accountKey = computed(() => `sign-in:${this.email().trim().toLowerCase()}`);
+  /** What is left before the button of the form on screen works again, as 04:59. */
+  readonly retryIn = computed(() =>
+    this.challenge() ? this.codeWait.retryIn() : this.waits.left(this.accountKey()),
+  );
+  /** The message is about a block, and goes with it. */
+  private blocked = false;
+
+  constructor() {
+    effect(() => {
+      if (this.retryIn() || this.codeWait.resendIn() || !this.blocked) return;
+      this.blocked = false;
+      this.error.set(null);
+    });
+  }
+
   readonly year = new Date().getFullYear();
   /** The services and colours of the PlugMe logo artwork. */
   readonly services = [
@@ -55,6 +75,8 @@ export class LogIn {
 
   onResetDone(message: string): void {
     this.resetting.set(false);
+    // A new password also ends the lock of the old one.
+    this.waits.clear(this.accountKey());
     this.password.set("");
     this.error.set(null);
     this.notice.set(message);
@@ -69,8 +91,9 @@ export class LogIn {
   }
 
   onSubmit(form: NgForm): void {
-    if (form.invalid || this.submitting()) return;
+    if (form.invalid || this.submitting() || this.retryIn()) return;
 
+    const key = this.accountKey();
     this.begin();
     this.auth
       .login(this.email().trim(), this.password(), this.keepLoggedIn())
@@ -84,16 +107,21 @@ export class LogIn {
             }, 500);
           } else {
             this.password.set("");
+            this.codeWait.sent(result.otp);
             this.challenge.set(result.otp);
           }
         },
-        error: (error: unknown) => this.fail(error),
+        error: (error: unknown) => this.fail(error, this.waits.start(key, error)),
       });
   }
 
   onVerify(): void {
     const challenge = this.challenge();
-    if (!challenge || this.submitting()) return;
+    if (!challenge || this.submitting() || this.retryIn()) return;
+    if (this.codeWait.needsNewCode()) {
+      this.onResend();
+      return;
+    }
 
     this.begin();
     this.auth
@@ -108,23 +136,25 @@ export class LogIn {
         },
         error: (error: unknown) => {
           this.code.set("");
-          this.fail(error);
+          this.fail(error, this.codeWait.refused(error));
         },
       });
   }
 
   onResend(): void {
     const challenge = this.challenge();
-    if (!challenge || this.submitting()) return;
+    if (!challenge || this.submitting() || this.codeWait.resendIn()) return;
 
     this.begin();
     this.auth.resendOtp(challenge.id).subscribe({
       next: (next) => {
         this.submitting.set(false);
+        this.codeWait.sent(next);
+        this.code.set("");
         this.challenge.set(next);
         this.notice.set("A new code is on its way.");
       },
-      error: (error: unknown) => this.fail(error),
+      error: (error: unknown) => this.fail(error, this.codeWait.resendRefused(error)),
     });
   }
 
@@ -141,9 +171,11 @@ export class LogIn {
     this.notice.set(null);
   }
 
-  private fail(error: unknown): void {
+  /** `isBlocked`: a button counts down until it can be tried again. */
+  private fail(error: unknown, isBlocked: boolean): void {
     this.submitting.set(false);
-    this.error.set(apiErrorMessage(error));
+    this.error.set(isBlocked ? blockedMessage(error) : apiErrorMessage(error));
+    this.blocked = isBlocked;
   }
 
   private showLastLoginToast(lastLoginAt: string | null): void {

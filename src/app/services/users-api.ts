@@ -31,6 +31,10 @@ export class UsersApi {
     return this.http.patch<User>(`${this.url}/${id}`, { status });
   }
 
+  /** Refused (409) while a booking, report, refund or payment of theirs is open. */
+  remove(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
 
   /** Lists provider-role users without provider records. For the dashboard to create providers. */
   listProvidersWithoutRecords(): Observable<User[]> {

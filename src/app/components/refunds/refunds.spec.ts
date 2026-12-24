@@ -7,9 +7,10 @@ import { Refunds } from "./refunds";
 
 const fee: RefundDue = {
   id: "p1",
+  purpose: "booking_fee",
   booking_ref: "PM-2041",
   booking_status: "expired",
-  client_name: "Lineo Mokoena",
+  payer_name: "Lineo Mokoena",
   amount: 15,
   method: "mpesa",
   phone_number: "+26658123456",
@@ -221,6 +222,28 @@ describe("Refunds", () => {
     await click("Yes, I sent it");
     expect(api.markRefunded).toHaveBeenCalledWith("p1");
     expect(api.send).not.toHaveBeenCalled();
+  });
+
+  it("names the provider when a rejected one's subscription waits", async () => {
+    const waiting: RefundDue = {
+      ...fee,
+      purpose: "subscription",
+      booking_ref: null,
+      booking_status: null,
+      amount: 50,
+      refund_status: "failed",
+      refund_failure_reason: "Number not registered.",
+    };
+    await show(waiting);
+    expect(text()).toContain("Subscription");
+    expect(text()).toContain("The provider was rejected");
+
+    api.markRefunded.mockReturnValue(of({ ...waiting, refunded: true }));
+    await click("Mark as sent by hand");
+    await click("Yes, I sent it");
+    expect(toast.success).toHaveBeenCalledWith(
+      "M50.00 for Lineo Mokoena's subscription marked as sent back",
+    );
   });
 
   it("says why the list could not load", async () => {

@@ -4,12 +4,13 @@
 >
   <div class="px-4 py-4 sm:px-6">
     <h1 class="text-base md:text-lg font-semibold text-gray-800 dark:text-white/90">
-      Booking fees to send back
+      Fees to send back
       <span class="text-xs md:text-sm font-normal text-gray-500">({{ due().length }})</span>
     </h1>
     <p class="text-xs text-gray-500 dark:text-gray-400">
       "Send refund" pays the fee back by M-Pesa or EcoCash to the number it was paid from.
       If you sent the money some other way, mark it as sent by hand. Marking it moves no money.
+      A rejected provider's subscription is sent back by itself: it waits here only if that failed.
     </p>
   </div>
 
@@ -21,8 +22,8 @@
     <table class="w-full text-left text-xs md:text-sm text-gray-700 dark:text-gray-300">
       <thead class="border-y border-gray-200 text-xs text-gray-500 dark:border-gray-800">
         <tr>
-          <th scope="col" class="px-2 md:px-4 py-3 sm:px-6">Booking</th>
-          <th scope="col" class="px-2 md:px-4 py-3">Client</th>
+          <th scope="col" class="px-2 md:px-4 py-3 sm:px-6">Fee</th>
+          <th scope="col" class="px-2 md:px-4 py-3">Paid by</th>
           <th scope="col" class="px-2 md:px-4 py-3">Paid</th>
           <th scope="col" class="px-2 md:px-4 py-3 text-right">Action</th>
         </tr>
@@ -31,11 +32,11 @@
         @for (fee of due(); track fee.id) {
         <tr class="border-b border-gray-100 align-top dark:border-gray-800">
           <td class="px-2 md:px-4 py-3 sm:px-6">
-            <div class="whitespace-nowrap font-medium">{{ fee.booking_ref }}</div>
+            <div class="whitespace-nowrap font-medium">{{ title(fee) }}</div>
             <div class="text-xs text-gray-500 dark:text-gray-400">{{ status(fee) }}</div>
           </td>
           <td class="px-2 md:px-4 py-3">
-            <div class="font-medium">{{ fee.client_name }}</div>
+            <div class="font-medium">{{ fee.payer_name }}</div>
             <div class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
               Send to
               <a [href]="'tel:' + fee.phone_number" class="text-[#00387b] hover:underline dark:text-sky-300">{{ fee.phone_number }}</a>
@@ -109,7 +110,7 @@
                 type="button"
                 (click)="confirm(fee, 'send')"
                 [disabled]="sending() !== null"
-                [attr.aria-label]="'Try sending the fee for ' + fee.booking_ref + ' again'"
+                [attr.aria-label]="'Try sending the fee for ' + subject(fee) + ' again'"
                 class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
               >
                 Try again
@@ -120,7 +121,7 @@
                 type="button"
                 (click)="confirm(fee, 'send')"
                 [disabled]="sending() !== null"
-                [attr.aria-label]="'Send the fee for ' + fee.booking_ref + ' back by ' + method(fee)"
+                [attr.aria-label]="'Send the fee for ' + subject(fee) + ' back by ' + method(fee)"
                 class="rounded-lg bg-[#00387b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#002b5b] disabled:opacity-60"
               >
                 Send refund
@@ -132,7 +133,7 @@
                 type="button"
                 (click)="confirm(fee, 'mark')"
                 [disabled]="sending() !== null"
-                [attr.aria-label]="'Mark the fee for ' + fee.booking_ref + ' as sent back by hand'"
+                [attr.aria-label]="'Mark the fee for ' + subject(fee) + ' as sent back by hand'"
                 class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:hover:bg-white/5"
               >
                 Mark as sent by hand
@@ -153,7 +154,7 @@
             }
           } @else if (!error()) {
           <tr>
-            <td colspan="4" class="px-4 py-8 text-center text-gray-500">No booking fees to send back. Nothing is waiting.</td>
+            <td colspan="4" class="px-4 py-8 text-center text-gray-500">No fees to send back. Nothing is waiting.</td>
           </tr>
           }
         }

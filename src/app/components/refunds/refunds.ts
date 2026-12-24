@@ -28,8 +28,9 @@ export const STATUS_LABELS: Record<RefundBookingStatus, string> = {
 export type RefundAction = "send" | "mark";
 
 /**
- * Booking fees to send back to clients. An admin presses "Send refund" to pay the fee back
- * through the Mobile Money gateway (nothing is sent on its own), or marks it as sent by hand
+ * Fees to send back: booking fees, and the subscriptions of rejected providers. Those are
+ * sent by themselves, so they stay here only for a moment, or when sending failed. An admin presses "Send refund" to pay the fee back
+ * through the Mobile Money gateway, or marks it as sent by hand
  * when the money went back outside PlugMe.
  */
 @Component({
@@ -82,7 +83,18 @@ export class Refunds implements OnInit {
   }
 
   status(fee: RefundDue): string {
+    if (!fee.booking_status) return "The provider was rejected";
     return STATUS_LABELS[fee.booking_status] ?? fee.booking_status;
+  }
+
+  /** What the fee was for, as a title. */
+  title(fee: RefundDue): string {
+    return fee.booking_ref ?? "Subscription";
+  }
+
+  /** The same within a sentence: whose, as several subscriptions may wait. */
+  subject(fee: RefundDue): string {
+    return fee.booking_ref ?? `${fee.payer_name}'s subscription`;
   }
 
   /** M15.00, the way the gateway prompt shows it. */
@@ -111,11 +123,11 @@ export class Refunds implements OnInit {
         if (result?.refund_status === "failed") {
           this.toast.error(
             result.refund_failure_reason ??
-              `The refund for ${fee.booking_ref} was not sent`,
+              `The refund for ${this.subject(fee)} was not sent`,
           );
         } else {
           this.toast.success(
-            `${this.amount(fee)} for ${fee.booking_ref} is on its way to ${fee.phone_number}`,
+            `${this.amount(fee)} for ${this.subject(fee)} is on its way to ${fee.phone_number}`,
           );
         }
         this.load();
@@ -138,7 +150,7 @@ export class Refunds implements OnInit {
         this.sending.set(null);
         this.confirming.set(null);
         this.toast.success(
-          `${this.amount(fee)} for ${fee.booking_ref} marked as sent back`,
+          `${this.amount(fee)} for ${this.subject(fee)} marked as sent back`,
         );
         this.load();
       },

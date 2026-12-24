@@ -33,6 +33,10 @@ const SUBSCRIPTION: Record<Provider["subscription"]["status"], { label: string; 
     label: "Not subscribed",
     style: "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300",
   },
+  free: {
+    label: "Free period",
+    style: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
+  },
   active: {
     label: "Subscribed",
     style: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300",
@@ -204,13 +208,16 @@ export class Providers implements OnInit, OnDestroy {
 
   /** When the subscription year ends, and whether clients can find the provider. */
   subscriptionTitle(provider: Provider): string {
-    const { status, renews_at, grace_ends_at, listed } = provider.subscription;
+    const { status, renews_at, grace_ends_at, free_until, listed } = provider.subscription;
     const day = (iso: string | null) =>
       iso ? new Date(iso).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" }) : "";
     const shown = listed ? "Listed to clients" : "Not listed to clients";
     switch (status) {
       case "none":
         return `Never paid the M50 subscription. ${shown}.`;
+      case "free":
+        // Free or not, only verified providers are listed.
+        return `Free until ${day(free_until)}. ${provider.verification_status === "verified" ? shown : "Not listed until verified"}.`;
       case "active":
         return `Paid until ${day(renews_at)}. ${shown}.`;
       case "grace":

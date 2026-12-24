@@ -42,14 +42,14 @@ describe("AuditLogs", () => {
     expect(api.actions).toHaveBeenCalled();
     expect(component.actions()).toEqual([
       { value: "PATCH /something/new", label: "PATCH /something/new" },
-      { value: "payments.refund_send", label: "Sent a booking fee back" },
+      { value: "payments.refund_send", label: "Sent a fee back" },
       { value: "users.update", label: "Updated a user" },
     ]);
     // Only what was recorded: no hard-coded list.
     expect(options()).toEqual([
       "All actions",
       "PATCH /something/new",
-      "Sent a booking fee back",
+      "Sent a fee back",
       "Updated a user",
     ]);
   });

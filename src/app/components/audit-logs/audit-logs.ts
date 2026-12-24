@@ -40,9 +40,10 @@ export const ACTION_LABELS: Record<string, string> = {
   "services.update": "Updated a service",
   "services.delete": "Deleted a service",
   "reports.resolve": "Resolved a problem report",
-  "payments.refund": "Marked a booking fee as sent back",
-  "payments.refund_send": "Sent a booking fee back",
+  "payments.refund": "Marked a fee as sent back",
+  "payments.refund_send": "Sent a fee back",
   "ranking_settings.update": "Updated the ranking settings",
+  "platform_settings.update": "Changed the free period",
   // Entries recorded before client_profiles was renamed to clients.
   "client_profiles.create": "Created a client profile",
   "client_profiles.update": "Updated a client profile",

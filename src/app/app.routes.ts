@@ -68,7 +68,7 @@ export const routes: Routes = [
         path: "refunds",
         loadComponent: () =>
           import("./components/refunds/refunds").then((m) => m.Refunds),
-        title: "Booking fees to send back",
+        title: "Fees to send back",
       },
       {
         path: "roles",
@@ -81,6 +81,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import("./components/audit-logs/audit-logs").then((m) => m.AuditLogs),
         title: "Audit Logs",
+      },
+      {
+        path: "settings",
+        loadComponent: () =>
+          import("./components/settings/settings").then((m) => m.Settings),
+        title: "Settings",
       },
       {
         path: "profile",

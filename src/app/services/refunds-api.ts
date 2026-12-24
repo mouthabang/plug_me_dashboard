@@ -9,7 +9,7 @@ export class RefundsApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}payments`;
 
-  /** Booking fees to send back to clients, the longest waiting first. */
+  /** Fees to send back, the longest waiting first. */
   list(): Observable<RefundDue[]> {
     return this.http.get<RefundDue[]>(`${this.url}/refunds-due`);
   }

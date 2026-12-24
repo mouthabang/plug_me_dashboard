@@ -20,7 +20,7 @@ describe("Providers", () => {
     reviewed_at: null,
     bio: null,
     service_radius_km: 15,
-    subscription: { status: "none", renews_at: null, grace_ends_at: null, listed: false },
+    subscription: { status: "none", renews_at: null, grace_ends_at: null, free_until: null, listed: false },
     rating: { count: 0, average: null, weighted: 4.3, top_rated: false },
     is_available: false,
     created_at: "2026-12-14T10:00:00Z",
@@ -179,6 +179,7 @@ describe("Providers", () => {
               status: "grace",
               renews_at: "2026-12-10T00:00:00Z",
               grace_ends_at: "2026-12-24T00:00:00Z",
+              free_until: null,
               listed: true,
             },
           }),
@@ -188,6 +189,7 @@ describe("Providers", () => {
               status: "expired",
               renews_at: "2026-10-01T00:00:00Z",
               grace_ends_at: "2026-10-15T00:00:00Z",
+              free_until: null,
               listed: false,
             },
           }),
@@ -201,6 +203,16 @@ describe("Providers", () => {
     expect(badges().map((el) => el.textContent?.trim())).toEqual(["Renewal due", "Subscription expired"]);
     expect(badges()[0].title).toContain("listed until 24 Dec 2026");
     expect(badges()[1].title).toContain("Not listed to clients");
+  });
+
+  it("marks who is listed by the free period, with its last day", () => {
+    const free = provider({
+      verification_status: "verified",
+      subscription: { status: "free", renews_at: null, grace_ends_at: null, free_until: "2026-12-31", listed: true },
+    });
+    expect(component.subscription.free.label).toBe("Free period");
+    expect(component.subscriptionTitle(free)).toMatch(/^Free until 31 Dec 2026\. Listed to clients/);
+    expect(component.subscriptionTitle({ ...free, verification_status: "pending" })).toContain("Not listed until verified");
   });
 
   it("shows each provider's rating, and Top Rated only when they qualify (Spec 6.4)", async () => {

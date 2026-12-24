@@ -132,13 +132,15 @@ export interface Provider {
   /** How far from home the provider travels, in km. */
   service_radius_km: number;
   /**
-   * The M50 yearly listing fee (Spec 8). Listed while active, and for 14 days of
-   * grace after the year ends.
+   * The M50 yearly listing fee (Spec 8). Listed while active or free, and for 14 days
+   * of grace after a paid year ends.
    */
   subscription: {
-    status: "none" | "active" | "grace" | "expired";
+    status: "none" | "free" | "active" | "grace" | "expired";
     renews_at: string | null;
     grace_ends_at: string | null;
+    /** The last free day (yyyy-mm-dd), while the free period runs. */
+    free_until: string | null;
     listed: boolean;
   };
   /** Rating count, average, Bayesian-weighted rating and Top Rated (Spec 6). */
@@ -222,12 +224,21 @@ export interface PaymentsPage extends Page<AdminPayment> {
   totals: { paid: number; refunded: number };
 }
 
-/** A booking fee to send back to a client, with the Mobile Money number that paid it. */
+/** What admins set for the whole platform. */
+export interface PlatformSettings {
+  /** The last day providers are listed without paying (yyyy-mm-dd), or null. */
+  free_subscription_until: string | null;
+  updated_at: string;
+}
+
+/** A booking fee, or a rejected provider's subscription, to send back to who paid it. */
 export interface RefundDue {
   id: string;
-  booking_ref: string;
-  booking_status: RefundBookingStatus;
-  client_name: string;
+  purpose: PaymentPurpose;
+  /** Null for a subscription, as is the status. */
+  booking_ref: string | null;
+  booking_status: RefundBookingStatus | null;
+  payer_name: string;
   /** In maloti. */
   amount: number;
   method: "mpesa" | "ecocash";

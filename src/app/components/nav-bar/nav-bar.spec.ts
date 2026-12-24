@@ -65,7 +65,7 @@ describe("NavBar", () => {
     const text = open();
     expect(text).toContain("Providers waiting for review");
     expect(text).toContain("Open problem reports");
-    expect(text).toContain("Booking fees to send back");
+    expect(text).toContain("Fees to send back");
   });
 
   it("shows no made-up notifications", async () => {

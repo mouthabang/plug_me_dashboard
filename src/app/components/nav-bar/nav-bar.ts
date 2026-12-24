@@ -74,7 +74,7 @@ export class NavBar implements OnInit {
       this.attention.set([
         { label: "Providers waiting for review", count: providers, link: "/providers" },
         { label: "Open problem reports", count: reports, link: "/reports" },
-        { label: "Booking fees to send back", count: refunds, link: "/refunds" },
+        { label: "Fees to send back", count: refunds, link: "/refunds" },
       ]),
     );
   }

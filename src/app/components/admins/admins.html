@@ -3,7 +3,7 @@
   [attr.aria-busy]="loading()"
 >
   <div class="flex flex-col gap-3 px-4 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
-    <h1 class="text-base md:text-lg font-semibold text-gray-800 dark:text-white/90 truncate">
+    <h1 #title tabindex="-1" class="outline-none text-base md:text-lg font-semibold text-gray-800 dark:text-white/90 truncate">
       {{ heading() }}
       @if (result(); as page) {
       <span class="text-xs md:text-sm font-normal text-gray-500">({{ page.meta.total }})</span>
@@ -118,7 +118,7 @@
             </button>
             <button
               type="button"
-              (click)="remove(admin)"
+              (click)="deleteDialog.ask(admin)"
               [disabled]="saving() !== null"
               class="rounded-lg border border-gray-300 px-2 md:px-3 py-1 md:py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:hover:bg-white/5 whitespace-nowrap text-red-500"
             >
@@ -189,4 +189,6 @@
     </button>
   </nav>
   } }
+
+  <app-delete-account-dialog #deleteDialog (deleted)="onDeleted($event)" />
 </section>

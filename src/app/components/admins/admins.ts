@@ -1,11 +1,13 @@
 import { DatePipe } from "@angular/common";
 import {
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
   inject,
   input,
   signal,
+  viewChild,
 } from "@angular/core";
 import {
   Subject,
@@ -20,12 +22,13 @@ import { apiErrorMessage } from "../../services/api-error";
 import { Page, User } from "../../services/api.models";
 import { Auth } from "../../services/auth";
 import { AdminsApi } from "../../services/admins-api";
+import { DeleteAccountDialog } from "../delete-account-dialog/delete-account-dialog";
 
 const PAGE_SIZE = 20;
 
 /** The admins of the platform with search, editing, suspension and deletion. */
 @Component({
-  imports: [DatePipe],
+  imports: [DatePipe, DeleteAccountDialog],
   selector: "app-admins",
   styleUrl: "./admins.scss",
   templateUrl: "./admins.html",
@@ -45,6 +48,7 @@ export class Admins implements OnInit, OnDestroy {
   /** The admin whose details are open. */
   readonly selected = signal<User | null>(null);
   readonly editing = signal(false);
+  private readonly title = viewChild.required<ElementRef<HTMLElement>>("title");
 
   private page = 1;
   private readonly reload = new Subject<void>();
@@ -141,26 +145,13 @@ export class Admins implements OnInit, OnDestroy {
       });
   }
 
-  remove(admin: User): void {
-    if (this.saving()) return;
-    const name = `${admin.first_name} ${admin.last_name}`;
-    if (!confirm(`Delete ${name}? This cannot be undone.`)) return;
-
-    this.saving.set(admin.id);
-    this.error.set(null);
-    this.api.remove(admin.id).subscribe({
-      next: () => {
-        this.saving.set(null);
-        if (this.selected()?.id === admin.id) this.close();
-        // Don't stay on a page that the deletion emptied.
-        if (this.result()?.data.length === 1 && this.page > 1) this.page--;
-        this.reload.next();
-      },
-      error: (error: unknown) => {
-        this.saving.set(null);
-        this.error.set(apiErrorMessage(error));
-      },
-    });
+  onDeleted(admin: User): void {
+    if (this.selected()?.id === admin.id) this.close();
+    // The button that had the focus goes with the row.
+    this.title().nativeElement.focus();
+    // Don't stay on a page that the deletion emptied.
+    if (this.result()?.data.length === 1 && this.page > 1) this.page--;
+    this.reload.next();
   }
 
   /** The API refuses to let admins suspend or delete themselves. */

@@ -39,8 +39,4 @@ export class AdminsApi {
   update(id: string, changes: AdminChanges): Observable<User> {
     return this.http.patch<User>(`${this.usersUrl}/${id}`, changes);
   }
-
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.usersUrl}/${id}`);
-  }
 }

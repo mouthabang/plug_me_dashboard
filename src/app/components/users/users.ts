@@ -1,6 +1,5 @@
 import { DatePipe } from "@angular/common";
 import {
-  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
@@ -22,14 +21,14 @@ import {
 import { apiErrorMessage } from "../../services/api-error";
 import { Page, RoleName, User } from "../../services/api.models";
 import { Auth } from "../../services/auth";
-import { ToastService } from "../../services/toast";
+import { DeleteAccountDialog } from "../delete-account-dialog/delete-account-dialog";
 import { UsersApi } from "../../services/users-api";
 
 const PAGE_SIZE = 20;
 
 /** The users of the platform, or of one role, with search, suspension and deletion. */
 @Component({
-  imports: [DatePipe],
+  imports: [DatePipe, DeleteAccountDialog],
   selector: "app-users",
   styleUrl: "./users.scss",
   templateUrl: "./users.html",
@@ -37,8 +36,6 @@ const PAGE_SIZE = 20;
 export class Users implements OnInit, OnDestroy {
   private readonly api = inject(UsersApi);
   private readonly me = inject(Auth).user;
-  private readonly toast = inject(ToastService);
-  private readonly changes = inject(ChangeDetectorRef);
 
   readonly heading = input("Users");
   /** Lists only this role. */
@@ -47,14 +44,10 @@ export class Users implements OnInit, OnDestroy {
   readonly result = signal<Page<User> | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  /** The id of the user being changed or deleted. */
+  /** The id of the user whose status is being changed. */
   readonly saving = signal<string | null>(null);
   readonly search = signal("");
-  /** The user that the dialog asks about. */
-  readonly deleting = signal<User | null>(null);
-  readonly deleteError = signal<string | null>(null);
   private readonly title = viewChild.required<ElementRef<HTMLElement>>("title");
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("deleteDialog");
 
   private page = 1;
   private readonly reload = new Subject<void>();
@@ -116,41 +109,12 @@ export class Users implements OnInit, OnDestroy {
     return user.id === this.me()?.id;
   }
 
-  askDelete(user: User): void {
-    this.deleting.set(user);
-    this.deleteError.set(null);
-    // Drawn first: the dialog gives the focus to Cancel when it opens.
-    this.changes.detectChanges();
-    this.dialog().nativeElement.showModal();
-  }
-
-  /** Esc doesn't close the dialog while the deletion is under way. */
-  onCancel(event: Event): void {
-    if (this.saving()) event.preventDefault();
-  }
-
-  remove(): void {
-    const user = this.deleting();
-    if (!user || this.saving()) return;
-
-    this.saving.set(user.id);
-    this.deleteError.set(null);
-    this.api.remove(user.id).subscribe({
-      next: () => {
-        this.saving.set(null);
-        this.dialog().nativeElement.close();
-        // The button that had the focus goes with the row.
-        this.title().nativeElement.focus();
-        this.toast.success(`${user.first_name} ${user.last_name}'s account was deleted.`);
-        // Don't stay on a page that the deletion emptied.
-        if (this.result()?.data.length === 1 && this.page > 1) this.page--;
-        this.reload.next();
-      },
-      error: (error: unknown) => {
-        this.saving.set(null);
-        this.deleteError.set(apiErrorMessage(error));
-      },
-    });
+  onDeleted(): void {
+    // The button that had the focus goes with the row.
+    this.title().nativeElement.focus();
+    // Don't stay on a page that the deletion emptied.
+    if (this.result()?.data.length === 1 && this.page > 1) this.page--;
+    this.reload.next();
   }
 
   toggleStatus(user: User): void {

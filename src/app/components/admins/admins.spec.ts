@@ -43,4 +43,44 @@ describe("Admins", () => {
     expect(request.request.method).toBe("PATCH");
     expect(request.request.body).toEqual({ status: "suspended" });
   });
+
+  it("asks in the dialog before it deletes an admin, then loads the list again", async () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+    TestBed.configureTestingModule({
+      imports: [Admins],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Admins);
+    fixture.detectChanges();
+    const list = () => http.expectOne((req) => req.url === `${environment.apiUrl}admins`);
+    const meta = { total: 1, page: 1, limit: 20, last_page: 1 };
+    list().flush({ data: [admin], meta });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const click = (root: Element, text: string) =>
+      [...root.querySelectorAll("button")].find((b) => b.textContent?.includes(text))!.click();
+    const dialog = el.querySelector("dialog")!;
+    click(el.querySelector("tbody")!, "Delete");
+    fixture.detectChanges();
+    expect(dialog.open).toBe(true);
+    expect(dialog.textContent).toContain("Delete Thabo Mofolo?");
+    expect(dialog.textContent).toContain("stays in the audit logs");
+    expect(dialog.textContent).not.toContain("bookings");
+
+    click(dialog, "Delete account");
+    const request = http.expectOne(`${environment.apiUrl}users/admin-id`);
+    expect(request.request.method).toBe("DELETE");
+    request.flush(null);
+    expect(dialog.open).toBe(false);
+    list().flush({ data: [], meta });
+    fixture.detectChanges();
+    expect(el.textContent).toContain("Nobody found");
+  });
 });

@@ -72,7 +72,7 @@
             </button>
             <button
               type="button"
-              (click)="askDelete(user)"
+              (click)="deleteDialog.ask(user)"
               [disabled]="saving() !== null"
               class="rounded-lg border border-gray-300 px-2 md:px-3 py-1 md:py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-60 dark:border-gray-700 dark:text-red-400 dark:hover:bg-red-500/10 whitespace-nowrap"
             >
@@ -149,48 +149,5 @@
   </nav>
   } }
 
-  <dialog
-    #deleteDialog
-    closedby="closerequest"
-    aria-labelledby="delete-heading"
-    aria-describedby="delete-about"
-    (cancel)="onCancel($event)"
-    class="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 text-left shadow-2xl backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-gray-900/50 dark:bg-gray-900"
-  >
-    @if (deleting(); as user) {
-    <div class="px-6 pt-6 pb-5">
-      <h2 id="delete-heading" class="text-lg font-semibold break-words text-gray-900 dark:text-white">
-        Delete {{ user.first_name }} {{ user.last_name }}?
-      </h2>
-      <p class="mt-1 text-sm break-all text-gray-500 dark:text-gray-400">
-        <span class="capitalize">{{ user.role.name }}</span> &middot; {{ user.phone_number ?? user.email }}
-      </p>
-      <div id="delete-about" class="mt-4 space-y-2 text-sm text-gray-700 dark:text-gray-300">
-        <p>Their name, contact details, picture and documents are removed, and they can't sign in any more.</p>
-        <p>Past bookings and payments stay, under "Deleted user".</p>
-        <p class="font-medium text-gray-900 dark:text-white">This can't be undone.</p>
-      </div>
-      <div role="alert">
-        @if (deleteError(); as message) {
-        <p class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{{ message }}</p>
-        }
-      </div>
-    </div>
-    <div class="flex flex-wrap justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-800 dark:bg-gray-800/50">
-      <button
-        type="button"
-        autofocus
-        (click)="deleteDialog.close()"
-        [disabled]="saving() !== null"
-        class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden disabled:opacity-60 dark:border-gray-700 dark:bg-transparent dark:text-gray-300 dark:hover:bg-white/5"
-      >Cancel</button>
-      <button
-        type="button"
-        (click)="remove()"
-        [disabled]="saving() !== null"
-        class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus-visible:ring-4 focus-visible:ring-red-600/30 focus-visible:outline-hidden disabled:opacity-60"
-      >{{ saving() ? "Deleting…" : "Delete account" }}</button>
-    </div>
-    }
-  </dialog>
+  <app-delete-account-dialog #deleteDialog (deleted)="onDeleted()" />
 </section>

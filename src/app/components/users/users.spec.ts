@@ -76,8 +76,9 @@ describe("Users", () => {
     const answer = new Subject<void>();
     api.remove.mockReturnValue(answer);
     ask();
-    component.remove();
-    component.remove();
+    const remove = button(dialog(), "Delete account");
+    remove.click();
+    remove.click();
     fixture.detectChanges();
     expect(api.remove).toHaveBeenCalledTimes(1);
     expect(api.remove).toHaveBeenCalledWith("u");
@@ -101,6 +102,6 @@ describe("Users", () => {
     fixture.detectChanges();
     expect(dialog().open).toBe(true);
     expect(dialog().querySelector('[role="alert"]')?.textContent).toContain(message);
-    expect(component.saving()).toBeNull();
+    expect(button(dialog(), "Delete account").disabled).toBe(false);
   });
 });

@@ -197,8 +197,8 @@ export interface AdminPayment {
   amount: number;
   currency: "LSL";
   method: PaymentMethod;
-  /** The number that was charged. */
-  phone_number: string;
+  /** The number that was charged. Null once the payer's account is deleted. */
+  phone_number: string | null;
   status: PaymentStatus;
   failure_reason: string | null;
   /** The gateway's transaction id. */

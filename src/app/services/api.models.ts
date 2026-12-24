@@ -96,6 +96,8 @@ export interface ProviderDocument {
   /** image/webp for photos, application/pdf for PDFs. */
   content_type: string;
   size_bytes: number;
+  /** What the API's automatic check found. Null for older documents. */
+  check_result: 'passed' | 'name_not_found' | 'not_checked' | null;
   created_at: string;
 }
 

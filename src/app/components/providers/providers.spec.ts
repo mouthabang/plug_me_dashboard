@@ -45,6 +45,7 @@ describe("Providers", () => {
     kind: "id_document",
     content_type: "image/webp",
     size_bytes: 1000,
+    check_result: 'name_not_found',
     created_at: "2026-12-14T10:00:00Z",
   };
 
@@ -118,6 +119,8 @@ describe("Providers", () => {
     const image = fixture.nativeElement.querySelector('[role="dialog"] img') as HTMLImageElement;
     expect(image.src).toContain("blob:");
     expect(component.reviewHasId()).toBe(true);
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.textContent).toContain("We couldn't read the name");
   });
 
   it("can't approve without an ID", () => {

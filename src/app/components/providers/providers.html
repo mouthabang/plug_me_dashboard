@@ -374,7 +374,7 @@
             type="number"
             formControlName="experience_years"
             min="0"
-            max="80"
+            max="100"
             class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-[#00387b] focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
           />
         </div>
@@ -608,6 +608,19 @@
               <span class="font-medium text-gray-900 dark:text-white">{{ documentLabels[document.kind] }}</span>
               <span class="text-xs text-gray-500 dark:text-gray-400">{{ document.created_at | date: "d MMM y, HH:mm" }}</span>
             </figcaption>
+            @if (document.check_result === 'name_not_found') {
+            <p class="border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+              We couldn't read the name {{ provider.user.first_name }} {{ provider.user.last_name }} on this document. Compare it before you approve.
+            </p>
+            } @else if (document.check_result === 'not_checked') {
+            <p class="border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+              Not checked automatically. Make sure it is the right document.
+            </p>
+            } @else if (document.check_result === 'passed') {
+            <p class="border-t border-gray-200 px-3 py-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+              The account's name is on it. Check that the document is real.
+            </p>
+            }
           </figure>
           }
         </div>

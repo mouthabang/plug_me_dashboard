@@ -179,7 +179,7 @@ export class Providers implements OnInit, OnDestroy {
     category_id: new FormControl("", { nonNullable: true, validators: Validators.required }),
     experience_years: new FormControl(0, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(0), Validators.max(80)],
+      validators: [Validators.required, Validators.min(0), Validators.max(100)],
     }),
     // Set by picking a home location: there is no default place.
     home_lat: new FormControl<number | null>(null, Validators.required),

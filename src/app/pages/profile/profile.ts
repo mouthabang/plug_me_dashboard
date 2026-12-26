@@ -78,10 +78,12 @@ export class Profile {
   });
 
   constructor() {
-    // The page scrolls inside the layout, so the router can't scroll to #security.
+    // The page scrolls inside the layout, so the router can't scroll to #security, nor to the top
+    // after a page that was scrolled down.
     const fragment = inject(ActivatedRoute).snapshot.fragment;
     afterNextRender(() => {
       if (fragment) document.getElementById(fragment)?.scrollIntoView();
+      else document.getElementById("main-content")?.parentElement?.scrollTo?.(0, 0);
     });
   }
 

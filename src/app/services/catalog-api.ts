@@ -17,6 +17,15 @@ import {
 /** The most the API returns on one page. */
 const MAX_LIMIT = 100;
 
+/** Which providers to list, as the API's query takes it. */
+export interface ProvidersFilter {
+  verification_status?: VerificationStatus;
+  /** Whether they sent their ID. */
+  has_id_document?: boolean;
+  /** Pending with their ID sent, or verified with documents sent since the last review. */
+  needs_review?: true;
+}
+
 /** Categories, the services they offer, and the providers who work in them. */
 @Service()
 export class CatalogApi {
@@ -57,22 +66,17 @@ export class CatalogApi {
     return this.http.patch<OfferedService>(`${this.api}services/${id}`, change);
   }
 
-  /**
-   * Providers, the newest first; only those with a verification status, or who did or didn't
-   * send their ID, if given.
-   */
+  /** Providers, the newest first; only those that the filter asks for, if given. */
   providers(
     page: number,
     limit: number,
-    status?: VerificationStatus,
-    hasId?: boolean,
+    filter: ProvidersFilter = {},
   ): Observable<Page<Provider>> {
     return this.http.get<Page<Provider>>(`${this.api}providers`, {
       params: {
         page,
         limit,
-        ...(status && { verification_status: status }),
-        ...(hasId !== undefined && { has_id_document: hasId }),
+        ...filter,
       },
     });
   }

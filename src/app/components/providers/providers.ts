@@ -15,7 +15,7 @@ import {
   User,
   VerificationStatus,
 } from "../../services/api.models";
-import { CatalogApi } from "../../services/catalog-api";
+import { CatalogApi, ProvidersFilter } from "../../services/catalog-api";
 import { ToastService } from "../../services/toast";
 import { UsersApi } from "../../services/users-api";
 import { LesothoLocation, LocationsApi } from "../../services/locations-api";
@@ -67,8 +67,9 @@ const VERIFICATION: Record<VerificationStatus, { label: string; style: string }>
 };
 
 /**
- * Which providers the list shows. Pending first: they're waiting for a review. Those who
- * haven't sent their ID are pending too, but there is nothing to review yet.
+ * Which providers the list shows. First those waiting for a review: pending with their ID
+ * sent, or verified with new documents. Those who haven't sent their ID are pending too,
+ * but there is nothing to review yet.
  */
 export type ProviderFilter = VerificationStatus | "no_id" | "all";
 
@@ -80,13 +81,13 @@ const FILTERS: { value: ProviderFilter; label: string }[] = [
   { value: "all", label: "All" },
 ];
 
-/** The verification status that each filter asks for, and whether the ID was sent. */
-const QUERY: Record<ProviderFilter, [VerificationStatus?, boolean?]> = {
-  pending: ["pending", true],
-  no_id: ["pending", false],
-  rejected: ["rejected"],
-  verified: ["verified"],
-  all: [],
+/** What each filter asks the API for. */
+const QUERY: Record<ProviderFilter, ProvidersFilter> = {
+  pending: { needs_review: true },
+  no_id: { verification_status: "pending", has_id_document: false },
+  rejected: { verification_status: "rejected" },
+  verified: { verification_status: "verified" },
+  all: {},
 };
 
 const DOCUMENT_LABELS: Record<ProviderDocument["kind"], string> = {
@@ -140,6 +141,14 @@ export class Providers implements OnInit, OnDestroy {
   readonly reviewHasId = computed(
     () => this.reviewDocuments()?.some((d) => d.kind === "id_document") ?? false,
   );
+  /** The provider under review is verified, and sent documents since the last review. */
+  readonly reviewingNew = computed(() => {
+    const provider = this.reviewing();
+    return (
+      provider?.verification_status === "verified" &&
+      (this.reviewDocuments() ?? []).some((document) => this.isNew(document, provider))
+    );
+  });
   readonly error = signal<string | null>(null);
   readonly page = signal(1);
   readonly categories = signal<Category[] | null>(null);
@@ -286,7 +295,7 @@ export class Providers implements OnInit, OnDestroy {
   }
 
   private countPending(): void {
-    this.catalog.providers(1, 1, "pending", true).subscribe({
+    this.catalog.providers(1, 1, QUERY.pending).subscribe({
       next: (page) => this.pendingCount.set(page.meta.total),
       error: () => this.pendingCount.set(null),
     });
@@ -295,9 +304,7 @@ export class Providers implements OnInit, OnDestroy {
   load(page: number): void {
     this.error.set(null);
     this.editing.set(null);
-    const filter = this.filter();
-    const [status, hasId] = QUERY[filter];
-    this.catalog.providers(page, PAGE_SIZE, status, hasId).subscribe({
+    this.catalog.providers(page, PAGE_SIZE, QUERY[this.filter()]).subscribe({
       next: (result) => {
         this.result.set(result);
         this.page.set(page);
@@ -580,6 +587,19 @@ export class Providers implements OnInit, OnDestroy {
       });
   }
 
+  /** Sent since an admin last approved or rejected the provider. */
+  isNew(document: ProviderDocument, provider: Provider): boolean {
+    return (
+      provider.reviewed_at !== null &&
+      Date.parse(document.created_at) > Date.parse(provider.reviewed_at)
+    );
+  }
+
+  /** Verified, and on the list of those waiting: because of documents sent since. */
+  hasNewDocuments(provider: Provider): boolean {
+    return provider.verification_status === "verified" && this.filter() === "pending";
+  }
+
   /** PDFs open in a new tab; the blob URL works there as it's the same origin. */
   openFile(document: ReviewDocument): void {
     if (document.url) window.open(document.url, "_blank", "noopener");
@@ -615,6 +635,7 @@ export class Providers implements OnInit, OnDestroy {
     const provider = this.reviewing();
     if (!provider || this.deciding()) return;
 
+    const wasVerified = provider.verification_status === "verified";
     this.deciding.set(true);
     this.reviewError.set(null);
     this.catalog.decideVerification(provider.id, decision).subscribe({
@@ -623,7 +644,7 @@ export class Providers implements OnInit, OnDestroy {
         const name = `${updated.user.first_name} ${updated.user.last_name}`;
         this.toast.success(
           decision.status === "verified"
-            ? `${name} is verified. We've texted them.`
+            ? `${name}${wasVerified ? "'s new documents are approved" : " is verified"}. We've texted them.`
             : `${name}'s documents were rejected. We've texted them the reason.`,
         );
         this.closeReview();

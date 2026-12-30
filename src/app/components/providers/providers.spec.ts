@@ -97,19 +97,22 @@ describe("Providers", () => {
   });
 
   it("opens on the providers waiting for review, with their count", () => {
-    expect(catalog.providers).toHaveBeenCalledWith(1, 10, "pending", true);
+    expect(catalog.providers).toHaveBeenCalledWith(1, 10, { needs_review: true });
     expect(component.pendingCount()).toBe(1);
     expect(fixture.nativeElement.querySelector('[data-testid="pending-count"]')?.textContent).toContain("1");
   });
 
   it("lists every provider with the All filter", () => {
     component.setFilter("all");
-    expect(catalog.providers).toHaveBeenLastCalledWith(1, 10, undefined, undefined);
+    expect(catalog.providers).toHaveBeenLastCalledWith(1, 10, {});
   });
 
   it("keeps providers without an ID apart: there is nothing to review yet", () => {
     component.setFilter("no_id");
-    expect(catalog.providers).toHaveBeenLastCalledWith(1, 10, "pending", false);
+    expect(catalog.providers).toHaveBeenLastCalledWith(1, 10, {
+      verification_status: "pending",
+      has_id_document: false,
+    });
   });
 
   it("has no verification field when creating a provider", () => {
@@ -146,7 +149,45 @@ describe("Providers", () => {
     expect(catalog.decideVerification).toHaveBeenCalledWith("p", { status: "verified" });
     expect(toast.success).toHaveBeenCalled();
     expect(component.reviewing()).toBeNull();
-    expect(catalog.providers).toHaveBeenCalledWith(1, 1, "pending", true);
+    expect(catalog.providers).toHaveBeenCalledWith(1, 1, { needs_review: true });
+  });
+
+  it("reviews the new documents of a verified provider, who is still found meanwhile", async () => {
+    const verified = provider({ verification_status: "verified", reviewed_at: "2026-12-14T09:00:00Z" });
+    catalog.providers.mockReturnValue(of(page([verified])));
+    catalog.providerDocuments.mockReturnValue(
+      of([
+        idDocument,
+        { ...idDocument, id: "d2", kind: "trade_document", created_at: "2026-12-14T08:00:00Z" },
+      ]),
+    );
+    component.load(1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="new-documents"]')).not.toBeNull();
+
+    component.openReview(verified);
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.querySelector('[data-testid="reviewing-new"]')).not.toBeNull();
+    // Only the one that was sent since the last review.
+    expect(dialog.querySelectorAll('[data-testid="new-document"]').length).toBe(1);
+    const approve = [...dialog.querySelectorAll("button")].find((b) => b.textContent?.includes("Approve"));
+    expect(approve?.disabled).toBe(false);
+
+    component.approve();
+    expect(toast.success).toHaveBeenCalledWith(
+      "Lineo Mokoena's new documents are approved. We've texted them.",
+    );
+  });
+
+  it("has nothing to approve of a verified provider without new documents", () => {
+    component.openReview(provider({ verification_status: "verified", reviewed_at: "2026-12-15T09:00:00Z" }));
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.querySelector('[data-testid="reviewing-new"]')).toBeNull();
+    const approve = [...dialog.querySelectorAll("button")].find((b) => b.textContent?.includes("Approve"));
+    expect(approve?.disabled).toBe(true);
   });
 
   it("needs a reason of at least 5 characters to reject", () => {

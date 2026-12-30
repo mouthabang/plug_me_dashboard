@@ -103,6 +103,9 @@
               }
             </span>
           </p>
+          @if (hasNewDocuments(provider)) {
+          <p class="mt-1 text-sm text-amber-700 dark:text-amber-300" data-testid="new-documents">Sent new documents. Clients can still find them.</p>
+          }
           @if (provider.verification_status === 'rejected' && provider.rejection_reason) {
           <p class="mt-1 text-sm text-red-700 dark:text-red-300">Rejected: {{ provider.rejection_reason }}</p>
           }
@@ -132,7 +135,7 @@
           (click)="openReview(provider)"
           [attr.aria-label]="'Review the documents of ' + provider.user.first_name + ' ' + provider.user.last_name"
           class="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:ring-4 focus-visible:ring-[#00387b]/20 focus-visible:outline-hidden"
-          [class]="provider.verification_status === 'pending'
+          [class]="provider.verification_status === 'pending' || hasNewDocuments(provider)
             ? 'bg-[#00387b] text-white hover:bg-[#002d63]'
             : 'border border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5'"
         >
@@ -585,6 +588,12 @@
         </p>
         }
 
+        @if (reviewingNew()) {
+        <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200" data-testid="reviewing-new">
+          This provider is verified and sent new documents. Clients can still find them. If you reject the documents, clients can't, until you approve them again.
+        </p>
+        }
+
         @if (reviewDocuments(); as documents) {
         @if (documents.length) {
         <div class="grid gap-4 sm:grid-cols-2">
@@ -622,7 +631,12 @@
               }
             </div>
             <figcaption class="flex items-center justify-between gap-2 border-t border-gray-200 px-3 py-2 text-sm dark:border-gray-700">
-              <span class="font-medium text-gray-900 dark:text-white">{{ documentLabels[document.kind] }}</span>
+              <span class="font-medium text-gray-900 dark:text-white">
+                {{ documentLabels[document.kind] }}
+                @if (reviewingNew() && isNew(document, provider)) {
+                <span class="ml-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" data-testid="new-document">New</span>
+                }
+              </span>
               <span class="text-xs text-gray-500 dark:text-gray-400">{{ document.created_at | date: "d MMM y, HH:mm" }}</span>
             </figcaption>
           </figure>
@@ -689,7 +703,7 @@
         <button
           type="button"
           (click)="approve()"
-          [disabled]="deciding() || !reviewHasId() || provider.verification_status === 'verified'"
+          [disabled]="deciding() || !reviewHasId() || (provider.verification_status === 'verified' && !reviewingNew())"
           class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:ring-4 focus-visible:ring-emerald-600/30 focus-visible:outline-hidden disabled:opacity-50"
         >{{ deciding() ? "Approving…" : "Approve" }}</button>
         <button
